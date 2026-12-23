@@ -16,7 +16,7 @@ A report includes:
 - the component and its options &mdash; which entry point (`parser`, `asObjects`, `stringer`, `withParser`, or a file component) and which flags (`packStrings`,
   `streamStrings`, `separator`, `fieldPrefix`, `rowTerminator`),
 - a description of the issue and its impact,
-- steps to reproduce: a document fed through a documented pipeline, with the timings or the observed value,
+- steps to reproduce: a document fed through a documented pipeline, with the observed value,
 - any suggested remediation.
 
 ## Scope
@@ -28,13 +28,16 @@ input.
 **Intended input is data you own or trust** &mdash; exports, database dumps, logs, files your own systems produce. The library isn't designed for CSV from the
 open internet or from untrusted users.
 
-Hardening still matters within that contract, and two classes are in scope:
-
-- **Disproportionate cost.** A crafted document that makes a documented component spend materially more than the bytes it carries &mdash; work that grows faster
-  than the input does.
-- **A contract violation.** A documented component producing a value its contract forbids, or performing an operation its caller didn't ask for.
+One class is in scope: **an effect beyond the data**, where a documented component changes an object it didn't create, or performs an operation its caller
+didn't ask for, such as writing to a path your code didn't hand it.
 
 ## Out of scope
+
+**A wrong value in the output.** A dropped field, a row split in the wrong place, or output that doesn't parse back to the same rows is a bug: open an issue or
+a pull request.
+
+**The cost of processing a crafted document.** A document built to be slow or to use a lot of memory has to reach a pipeline from a source you don't trust,
+which is outside the intended input. If you can make such a case cheaper, open an issue or a pull request.
 
 **Calling the API in a loop.** A proof of concept that drives a component's methods directly, or feeds it a document it was asked to process, and then reports
 that _n_ operations take _n_ units of time describes the cost of work the caller chose. A report needs an attacker model: who supplies the bytes, through which

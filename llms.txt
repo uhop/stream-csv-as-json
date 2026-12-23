@@ -2,6 +2,8 @@
 
 > Micro-library of stream components for building custom CSV processing pipelines with a minimal memory footprint, on Node.js or Web Streams. Parse CSV files far exceeding available memory using a SAX-inspired streaming token API. Companion to `stream-json`; uses the same token protocol. ESM-only, Node 22+. Runtime deps: `stream-chain`, `stream-json`.
 
+**Intended input:** data you own or trust, such as exports, database dumps, logs, and files your own systems produce. `stream-csv-as-json` isn't designed for CSV from the open internet or from untrusted users.
+
 ## Install
 
 npm i stream-csv-as-json

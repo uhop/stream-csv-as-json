@@ -13,6 +13,8 @@
 - Components are substrate-free factory functions returning flushable closures, with stream adapters attached per entry
 - TypeScript declarations included; tokens typed as discriminated unions
 
+**Intended input:** data you own or trust, such as exports, database dumps, logs, and files your own systems produce. `stream-csv-as-json` isn't designed for CSV from the open internet or from untrusted users.
+
 ## Quick start
 
 Install (requires Node.js 22+):

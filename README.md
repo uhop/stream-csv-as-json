@@ -11,6 +11,9 @@ Streams**. It can parse CSV files far exceeding available memory, streaming indi
 filters, streamers, and general infrastructure. This means you can combine CSV parsing with `stream-json` utilities like `streamValues`, `Filter`, `Pick`, and
 `Ignore` for powerful data processing pipelines.
 
+**Intended input:** data you own or trust, such as exports, database dumps, logs, and files your own systems produce. `stream-csv-as-json` isn't designed for
+CSV from the open internet or from untrusted users.
+
 ## Components
 
 - **[parser](https://github.com/uhop/stream-csv-as-json/wiki/parser)** — streaming CSV parser producing a SAX-like token stream.
