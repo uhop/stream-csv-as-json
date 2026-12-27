@@ -233,6 +233,8 @@ BSD-3-Clause
 
 ## Release history
 
+- 3.2.0 _New `rowSplitter`, a fast path from CSV text to rows. New `maxPackedLength` and `maxHeaderLength`, which cap the memory that a huge field or header row
+  can take. A faster stringer._
 - 3.1.0 _New `ignoreBOM` option and `csvParser` export, surrogate pairs kept whole across chunks, multi-character separator fixes._
 - 3.0.0 _ESM-native. Web Streams support. Node-only file-edge components (`parseFile`, `stringerToFile`). Improved parser. See the
   [Migration guide](https://github.com/uhop/stream-csv-as-json/wiki/Migration-from-2.x-to-3.x)._

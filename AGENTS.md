@@ -115,8 +115,8 @@ stream-csv-as-json/
 - **State that grows with the input gets a cap** that throws a `RangeError`, with `Infinity` to opt out, as `maxPackedLength` does for a held field,
   `maxHeaderLength` for the header row, and `maxRowLength` for a row of `rowSplitter`.
 - **Do not modify or delete test expectations** without understanding why they changed.
-- **Token-based architecture.** The parser produces `{name, value}` tokens compatible with `stream-json`'s token protocol. All components operate on this
-  protocol.
+- **Token-based architecture.** The parser produces `{name, value}` tokens compatible with `stream-json`'s token protocol. All components but `rowSplitter`
+  operate on this protocol.
 - **Backpressure is handled by `stream-chain`.** Components are flushable functions composed via `gen()` and wrapped with `asStream()` / `asWebStream()`.
 
 ## Architecture

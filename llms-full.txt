@@ -8,6 +8,7 @@
 - Individual field values can be streamed piece-wise or packed into single tokens
 - asObjects converts header + data rows into object token streams
 - stringer converts token streams back to CSV text
+- rowSplitter turns CSV text straight into rows, with no tokens in between
 - Token protocol compatible with `stream-json` — use its filters, streamers, and utilities downstream
 - Proper backpressure handling via `stream-chain` (flushable functions, `gen()`, `asStream()`/`asWebStream()`)
 - Components are substrate-free factory functions returning flushable closures, with stream adapters attached per entry

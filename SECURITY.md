@@ -21,9 +21,9 @@ A report includes:
 
 ## Scope
 
-`stream-csv-as-json` turns CSV text into a token stream and back. It opens no network connections, spawns no processes, and touches no files except through the
-file components under `stream-csv-as-json/file/`, which read or write the path your code hands them. Application code assembles every pipeline and supplies its
-input.
+`stream-csv-as-json` turns CSV text into a token stream and back, or into rows. It opens no network connections, spawns no processes, and touches no files
+except through the file components under `stream-csv-as-json/file/`, which read or write the path your code hands them. Application code assembles every
+pipeline and supplies its input.
 
 **Intended input is data you own or trust** &mdash; exports, database dumps, logs, files your own systems produce. The library isn't designed for CSV from the
 open internet or from untrusted users.

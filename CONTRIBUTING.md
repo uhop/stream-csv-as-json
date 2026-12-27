@@ -21,9 +21,9 @@ To report a security vulnerability, don't use a public issue: follow [SECURITY.m
 
 Read the README and the [wiki](https://github.com/uhop/stream-csv-as-json/wiki) first: they say what stream-csv-as-json is for and how it is meant to be used.
 
-- **The project's purpose.** stream-csv-as-json is a set of streaming CSV components that speak the `stream-json` token protocol, on Node.js and Web Streams. A
-  change that takes it outside that purpose, or that serves one application's special needs, belongs in a fork you maintain yourself. The license allows it, and
-  for a special need it is the better path.
+- **The project's purpose.** stream-csv-as-json is a set of streaming CSV components built around the `stream-json` token protocol, on Node.js and Web Streams.
+  A change that takes it outside that purpose, or that serves one application's special needs, belongs in a fork you maintain yourself. The license allows it,
+  and for a special need it is the better path.
 - **The cost of keeping it.** A merged change is maintained here from then on, by the maintainer: its author rarely comes back to fix what turns up later. Each
   feature also grows the API and the documentation every user has to learn. A change has to be worth that cost, and a feature can be declined for that reason
   alone.
