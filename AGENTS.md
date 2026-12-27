@@ -29,7 +29,7 @@ Requires **Node.js 22+**. The package is **ESM-only**.
 - **Test (sequential):** `npm run test:proc`
 - **Test (TS only):** `npm run ts-test`
 - **Test (real browser, local only):** `npm run test:browser` — see "Browser safety" below. Never run in CI.
-- **Install the browser it needs:** `npm run browser:install` (once per machine)
+- **Install the browser it needs:** `npm run browser:install` (once per Puppeteer version)
 - **Type-check (`.d.ts`):** `npm run ts-check` (runs `tsc --noEmit`)
 - **JS lint:** `npm run js-check` (runs `tsc --project tsconfig.check.json` over `src/`)
 - **Bench:** `npm run bench` (nano-bench)
@@ -96,13 +96,13 @@ stream-csv-as-json/
   - a grep audit — `grep -rnE "(from|require\()\s*['\"]node:" src/core src/web tests/web tests/web-helpers.js` must return nothing;
   - `npm run test:browser` — the `tests/web/` suite in real headless chromium, where a `node:*` leak fails to load. The CLI runtimes (Node/Bun/Deno) all expose
     `node:`, so **only this run proves the invariant**.
-- **`test:browser` is development-only and must never enter CI.** `tape-six-puppeteer` is a normal `devDependency`; what keeps it safe is the repository's
-  **`.npmrc` carrying `ignore-scripts=true`**. Without that line `npm install` and `npm ci` run two postinstalls: `puppeteer`'s `node install.mjs` and
-  tape-six-puppeteer's `puppeteer browsers install chrome`. Do not remove `ignore-scripts`, and do not add `test:browser` to `.github/workflows/`. Do not swap
-  the `.npmrc` line for `package.json`'s `allowScripts`: that field needs npm 11.16+, so the npm 10.9 that Node 22 bundles ignores it silently and the
-  postinstall runs anyway.
-- **The browser is installed by hand**, once per machine: `npm run browser:install` (or point `PUPPETEER_EXECUTABLE_PATH` at an existing binary). Puppeteer pins
-  an exact build, so a cached but different Chrome version is not a match.
+- **`test:browser` is development-only and must never enter CI.** `tape-six-puppeteer` is a normal `devDependency`; the repository's **`.npmrc` carrying
+  `ignore-scripts=true`** keeps Chrome out of every `npm install` and `npm ci`, where `puppeteer`'s postinstall (`node install.mjs`) downloads it otherwise. Do
+  not remove `ignore-scripts`, and do not add `test:browser` to `.github/workflows/`. Do not swap the `.npmrc` line for `package.json`'s `allowScripts`: that
+  field needs npm 11.16+, so the npm 10.9 that Node 22 bundles ignores it silently and the postinstall runs anyway.
+- **The browser is installed by hand**, once per Puppeteer version: `npm run browser:install` (or point `PUPPETEER_EXECUTABLE_PATH` at an existing binary).
+  Puppeteer pins an exact build, so a cached but different Chrome version is not a match. Don't replace the script with `npx puppeteer`: npm can hoist another
+  Puppeteer version than the one `tape-six-puppeteer` runs.
 - **No CJS export artifacts.** Don't attach `x.x = x` self-aliases (`parser.parser = parser`) to exported functions: `export default X; export {X}` (the
   named-export mirror) serves both import forms, so `import {parser} from '…'` works. The `.asStream` / `.asWebStream` adapter methods are real API, not
   artifacts.

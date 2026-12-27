@@ -1,5 +1,5 @@
 import test from 'tape-six';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import 'tape-six-fast-check';
 import {Readable} from 'node:stream';
 

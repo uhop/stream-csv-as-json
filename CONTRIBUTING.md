@@ -55,8 +55,8 @@ Touching `src/core/` or `src/web/` also warrants `npm run test:browser`, which r
 actually proves nothing browser-facing imports `node:*`, since Node, Bun, and Deno all expose `node:` and a leak passes there silently. It is a development-only
 script and is deliberately absent from CI.
 
-The runner is a normal devDependency, but this repo's `.npmrc` sets `ignore-scripts=true`, so installing it never downloads a browser. Install Chrome once, by
-hand:
+The runner is a normal devDependency, but this repo's `.npmrc` sets `ignore-scripts=true`, so installing it never downloads a browser. Install Chrome by hand,
+once per Puppeteer version:
 
 ```bash
 npm run browser:install
