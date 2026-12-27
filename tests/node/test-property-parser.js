@@ -25,7 +25,7 @@ const wellFormedUnit = fc.oneof({weight: 4, arbitrary: special}, {weight: 2, arb
 const anyUnit = fc.oneof({weight: 4, arbitrary: special}, {weight: 2, arbitrary: anyCodePoint}, {weight: 1, arbitrary: loneHalf});
 
 const rowsOf = field => fc.array(fc.array(field, {maxLength: 5}), {minLength: 1, maxLength: 6});
-const separators = fc.constantFrom(',', ';', '\t', '|', '||');
+const separators = fc.constantFrom(',', ';', '\t', '|', '||', '--');
 const terminators = fc.constantFrom('\r\n', '\n', '\r');
 const sizes = fc.array(fc.integer({min: 1, max: 24}), {minLength: 1, maxLength: 8});
 

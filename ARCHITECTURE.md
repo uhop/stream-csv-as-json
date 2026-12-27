@@ -16,7 +16,8 @@ src/
 │   ├── parser.js (+.d.ts)        # Streaming CSV parser (flushable factory)
 │   ├── as-objects.js (+.d.ts)    # Header row → object token stream
 │   ├── stringer.js (+.d.ts)      # Token stream → CSV text
-│   └── utils/with-parser.js (+.d.ts)  # parser + fn composition
+│   ├── utils/with-parser.js (+.d.ts)  # parser + fn composition
+│   └── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
 ├── index.js (+.d.ts)     # Node entry: default = parser + emit()
 ├── parser.js (+.d.ts)    # Node wrapper: attaches .asStream + .asWebStream
 ├── as-objects.js (+.d.ts)
@@ -166,10 +167,11 @@ flush signal. They resolve through the `./*` export (no dedicated `exports` entr
 ## Module dependency graph
 
 ```
-src/core/parser.js          ── stream-chain/core (flushable, gen, many, none), stream-chain/utils/fixUtf8Stream
+src/core/parser.js          ── stream-chain/core (flushable, gen, many, none), stream-chain/utils/fixUtf8Stream, src/core/utils/escape-regexp
 src/core/as-objects.js      ── stream-chain/core (flushable, many, none)
-src/core/stringer.js        ── stream-chain/core (flushable, none)
+src/core/stringer.js        ── stream-chain/core (flushable, none), src/core/utils/escape-regexp
 src/core/utils/with-parser.js ── stream-chain/core (gen), src/core/parser
+src/core/utils/escape-regexp.js ── (standalone, no imports)
 
 src/parser.js               ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/parser
 src/as-objects.js           ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/as-objects, src/utils/with-parser

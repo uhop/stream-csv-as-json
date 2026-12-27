@@ -3,6 +3,8 @@
 import {flushable, gen, many, none} from 'stream-chain/core';
 import fixUtf8Stream from 'stream-chain/utils/fixUtf8Stream.js';
 
+import escapeRegExp from './utils/escape-regexp.js';
+
 // charCodeAt-based CSV tokenizer. The value/value1 state classifies the field
 // start with charCodeAt + integer compares and takes a whole-field fast path
 // when the field (and the char that terminates it) is already in the buffer:
@@ -20,28 +22,16 @@ const ASCII_QUOTE = 0x22, // "
 const HIGH_SURROGATE_FIRST = 0xd800,
   HIGH_SURROGATE_LAST = 0xdbff;
 
-const defaultPatterns = {
-  value: /(?:"|,|\n|\r|[\s\S])/y,
-  regularValue: /(?:[^,\r\n]{1,256}|,|\n|\r)/y,
-  quotedValue: /(?:[^"]{1,256}|")/y,
-  quotedContinuation: /(?:"|,|\n|\r)/y
-};
-
-// a longer separator: an unquoted field may hold its characters, only not the whole separator
-const multiCharRegularValue = /(?:(?:(?!,)[^\r\n]){1,256}|,|\n|\r)/y;
-
 const buildPatterns = separator => {
-  const sep = separator === ',' ? ',' : separator.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    sepOr = '|' + sep + '|',
-    sepNot = '[^' + sep;
-  const result = {};
-  for (const key of Object.keys(defaultPatterns)) {
-    result[key] = new RegExp(defaultPatterns[key].source.replace('|,|', sepOr).replace('[^,', sepNot), 'y');
-  }
-  if (separator.length > 1) {
-    result.regularValue = new RegExp(multiCharRegularValue.source.replace('(?!,)', '(?!' + sep + ')').replace('|,|', sepOr), 'y');
-  }
-  return result;
+  const sep = escapeRegExp(separator),
+    // a longer separator: an unquoted field may hold its characters, only not the whole separator
+    fieldText = separator.length > 1 ? `(?:(?!${sep})[^\\r\\n]){1,256}` : `[^${sep}\\r\\n]{1,256}`;
+  return {
+    value: new RegExp(`(?:"|${sep}|\\n|\\r|[\\s\\S])`, 'y'),
+    regularValue: new RegExp(`(?:${fieldText}|${sep}|\\n|\\r)`, 'y'),
+    quotedValue: /(?:[^"]{1,256}|")/y,
+    quotedContinuation: new RegExp(`(?:"|${sep}|\\n|\\r)`, 'y')
+  };
 };
 
 const tokenStartArray = {name: 'startArray'},

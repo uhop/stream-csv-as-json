@@ -39,29 +39,28 @@ Requires **Node.js 22+**. The package is **ESM-only**.
 
 ## Quick start (Node.js)
 
+Count the rows that match a condition in a compressed file:
+
 ```js
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import chain from 'stream-chain';
 import {parser} from 'stream-csv-as-json';
 import asObjects from 'stream-csv-as-json/as-objects.js';
+import streamValues from 'stream-json/streamers/stream-values.js';
 
+// employees.csv: name,department
 const pipeline = chain([
-  fs.createReadStream('sample.csv.gz'),
+  fs.createReadStream('employees.csv.gz'),
   zlib.createGunzip(),
   parser(),
   asObjects(),
-  data => {
-    if (data.name === 'keyValue' && data.value === 'accounting') return data;
-    if (data.name !== 'keyValue') return data;
-    return null;
-  }
+  streamValues(), // assemble each row: {key: 0, value: {name: 'Ann', department: 'sales'}}
+  ({value}) => (value.department === 'accounting' ? value : null)
 ]);
 
 let counter = 0;
-pipeline.on('data', data => {
-  if (data.name === 'endObject') ++counter;
-});
+pipeline.on('data', () => ++counter);
 pipeline.on('end', () => console.log(`Found ${counter} matching rows.`));
 ```
 

@@ -2,6 +2,8 @@
 
 import {flushable, none} from 'stream-chain/core';
 
+import escapeRegExp from './utils/escape-regexp.js';
+
 const stringer = options => {
   let useStringValues = false;
   let separator = ',';
@@ -13,10 +15,7 @@ const stringer = options => {
     'useStringValues' in options && (useStringValues = options.useStringValues);
     separator = options.separator || ',';
     'rowTerminator' in options && (rowTerminator = options.rowTerminator);
-    if (separator !== ',') {
-      const sep = separator.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      containsQuotables = new RegExp(containsQuotables.source.replace('[,', '[' + sep));
-    }
+    if (separator !== ',') containsQuotables = new RegExp(`[${escapeRegExp(separator)}\\r\\n"]`);
   }
 
   let skipSeparator = false;

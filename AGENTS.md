@@ -47,7 +47,8 @@ stream-csv-as-json/
 │   │   ├── parser.js (+.d.ts)
 │   │   ├── as-objects.js (+.d.ts)
 │   │   ├── stringer.js (+.d.ts)
-│   │   └── utils/with-parser.js (+.d.ts)
+│   │   ├── utils/with-parser.js (+.d.ts)
+│   │   └── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
 │   ├── index.js (+.d.ts)   # Node entry: default = parser + emit()
 │   ├── parser.js (+.d.ts)  # Node wrapper: attaches .asStream + .asWebStream
 │   ├── as-objects.js (+.d.ts)
@@ -124,9 +125,9 @@ stream-csv-as-json/
     are module-level singletons. Each parser instance gets its own regex pattern set.
   - A multi-char separator can be split between chunks: `separatorPending` makes the regex machine wait when the buffer tail is the separator's start, both at a
     field start and after a closing quote. Without it the start is read as data, or as an error after a quote.
-  - With a multi-char separator, an unquoted field matches `(?:(?!SEP)[^\r\n]){1,256}` (`multiCharRegularValue`), so it may hold the separator's characters, and
-    a match that ends at the buffer tail gives back the characters that may start the separator (`separatorStartLength`) until the next chunk decides. An
-    ambiguous input splits at the earliest separator; the ambiguity is the caller's. A single-char separator keeps the `[^SEP\r\n]` class.
+  - With a multi-char separator, an unquoted field matches `(?:(?!SEP)[^\r\n]){1,256}` (`buildPatterns`), so it may hold the separator's characters, and a match
+    that ends at the buffer tail gives back the characters that may start the separator (`separatorStartLength`) until the next chunk decides. An ambiguous
+    input splits at the earliest separator; the ambiguity is the caller's. A single-char separator keeps the `[^SEP\r\n]` class.
   - Reads CRLF (RFC 4180), LF, and bare CR as row terminators.
   - Drops one leading byte-order mark (`U+FEFF`) through stream-chain's `fixUtf8Stream()`, unless `ignoreBOM` is set; `csvParser()` alone drops nothing. Don't
     strip it in the tokenizer too: a second strip drops a `U+FEFF` that belongs to the data.
