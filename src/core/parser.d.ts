@@ -17,7 +17,7 @@ import {Flushable, Many, none} from 'stream-chain/defs.js';
  *
  * @param options - Parser configuration including packing, streaming, and separator options.
  * @returns A flushable function for use in a `chain()` pipeline.
- * @throws `Error` when the input contains a malformed quoted value:
+ * @throws `SyntaxError` when the input contains a malformed quoted value:
  *   - `"Parser cannot parse input: expected a quoted value"` if the input ends mid-quote.
  *   - `"Parser cannot parse input: unexpected character after a quoted value"` if a character
  *     other than the separator, CR, LF, or `"` appears immediately after a closing `"`.

@@ -140,7 +140,8 @@ stream-csv-as-json/
     strip it in the tokenizer too: a second strip drops a `U+FEFF` that belongs to the data.
   - Never ends a `stringChunk` on a high surrogate: `pushStringChunk` holds it for the next chunk, and `pushEndString` emits a held unit before `endString`.
     Every `stringChunk` and `endString` the regex machine emits goes through them; the fast paths emit whole fields.
-  - Throws on malformed quoted values: an unterminated quoted value at end-of-input, or a non-separator/non-newline character after a closing quote.
+  - Throws a `SyntaxError` on malformed quoted values: an unterminated quoted value at end-of-input, or a non-separator/non-newline character after a closing
+    quote.
 - **asObjects** (`src/core/as-objects.js`) transforms the token stream: uses the first row as field names, converts subsequent rows from array tokens to object
   tokens.
   - Factory: `asObjects(options)`. `asObjects.asStream(options)` / `asObjects.asWebStream(options)`.

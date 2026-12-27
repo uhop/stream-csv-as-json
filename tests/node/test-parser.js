@@ -332,6 +332,7 @@ test.asPromise('parser: throws on character after closing quote', (t, resolve, r
 
   pipeline.on('data', () => {});
   pipeline.on('error', err => {
+    t.ok(err instanceof SyntaxError);
     t.ok(/unexpected character after a quoted value/.test(err.message), 'error mentions unexpected char');
     resolve();
   });
@@ -345,6 +346,7 @@ test.asPromise('parser: throws on unterminated quoted value', (t, resolve, rejec
 
   pipeline.on('data', () => {});
   pipeline.on('error', err => {
+    t.ok(err instanceof SyntaxError);
     t.ok(/expected a quoted value/.test(err.message), 'error mentions expected quoted value');
     resolve();
   });

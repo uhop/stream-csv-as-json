@@ -57,7 +57,8 @@ const parsedRows = (chunks, options) => {
         }
       }
     }
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
     return null;
   }
   return rows;
@@ -93,7 +94,8 @@ const splitRows = (chunks, options) => {
   const split = csvRowSplitter(options);
   try {
     return [...chunks, none].flatMap(chunk => valuesOf(split(chunk)));
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
     return null;
   }
 };

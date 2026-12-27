@@ -106,7 +106,7 @@ interchange protocol shared with `stream-json`. The `.d.ts` exports these as dis
    strips nothing, so a second `U+FEFF` stays in the first field. A surrogate pair is never split between two `stringChunk` tokens: a chunk that would end on a
    high surrogate holds it for the next chunk (`pushStringChunk`), and a held unit is emitted before `endString` (`pushEndString`). A sink that encodes each
    chunk alone, such as a Node `fs.WriteStream`, then writes the character.
-8. Throws on malformed quoted values:
+8. Throws a `SyntaxError` on malformed quoted values:
    - Unterminated quoted value at end-of-input: `"Parser cannot parse input: expected a quoted value"`.
    - Non-separator/non-newline character after a closing quote: `"Parser cannot parse input: unexpected character after a quoted value"`.
 9. Returns `many(tokens)` or `none` from `stream-chain` for proper backpressure handling.

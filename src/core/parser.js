@@ -287,7 +287,7 @@ const csvParser = options => {
           patterns.quotedValue.lastIndex = index;
           match = patterns.quotedValue.exec(buffer);
           if (!match) {
-            if (done) throw new Error('Parser cannot parse input: expected a quoted value');
+            if (done) throw new SyntaxError('Parser cannot parse input: expected a quoted value');
             break main;
           }
           value = match[0];
@@ -304,7 +304,7 @@ const csvParser = options => {
           match = patterns.quotedContinuation.exec(buffer);
           if (!match) {
             if (index < buffer.length && !separatorPending(index)) {
-              throw new Error('Parser cannot parse input: unexpected character after a quoted value');
+              throw new SyntaxError('Parser cannot parse input: unexpected character after a quoted value');
             }
             break main;
           }
@@ -339,7 +339,7 @@ const csvParser = options => {
     if (done) {
       switch (expect) {
         case 'quotedValue':
-          throw new Error('Parser cannot parse input: expected a quoted value');
+          throw new SyntaxError('Parser cannot parse input: expected a quoted value');
         case 'value1':
           break;
         case 'value':

@@ -156,6 +156,7 @@ CSV parsing:
 - Uses sticky RegExp (`/y` flag) for performance; each parser instance owns its own pattern set.
 
 Errors:
+- `SyntaxError` on malformed quoted values, with one of the next two messages.
 - `"Parser cannot parse input: expected a quoted value"` — input ends mid-quote (unterminated quoted field).
 - `"Parser cannot parse input: unexpected character after a quoted value"` — content other than the separator, CR, LF, or another `"` appears immediately after a closing `"`.
 - `RangeError`: `"parser: a packed value exceeds maxPackedLength (N)"` — a packed field held between input chunks is longer than `maxPackedLength`.

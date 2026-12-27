@@ -192,6 +192,7 @@ test.asPromise('parser (web): throws on character after closing quote', async (t
     t.fail('expected an error');
     reject(new Error('expected an error'));
   } catch (e) {
+    t.ok(e instanceof SyntaxError);
     t.ok(/unexpected character after a quoted value/.test(e.message));
     resolve();
   }
@@ -203,6 +204,7 @@ test.asPromise('parser (web): throws on unterminated quoted value', async (t, re
     t.fail('expected an error');
     reject(new Error('expected an error'));
   } catch (e) {
+    t.ok(e instanceof SyntaxError);
     t.ok(/expected a quoted value/.test(e.message));
     resolve();
   }

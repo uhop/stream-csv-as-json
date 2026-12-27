@@ -45,7 +45,7 @@ ESM-only. Three substrate flavors per component:
 
 ### parser
 
-`parser(options)` — factory returning a flushable function that produces `{name, value}` tokens. Accepts CRLF, LF, and bare CR row terminators; drops one leading byte-order mark unless `ignoreBOM` is set; never splits a surrogate pair between two `stringChunk` tokens; throws on malformed quoted values.
+`parser(options)` — factory returning a flushable function that produces `{name, value}` tokens. Accepts CRLF, LF, and bare CR row terminators; drops one leading byte-order mark unless `ignoreBOM` is set; never splits a surrogate pair between two `stringChunk` tokens; throws a `SyntaxError` on malformed quoted values.
 
 - `parser.asStream(options)` — Node `Duplex`. `parser.asWebStream(options)` — Web `{readable, writable}`.
 - `csvParser(options)` — named export: the tokenizer without the UTF-8 decoding front. Consumes strings only; a leading byte-order mark stays in the first field.
