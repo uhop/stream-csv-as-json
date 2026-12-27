@@ -26,6 +26,8 @@ test('types: as-objects', t => {
   t.ok(wpw);
 
   const objToken: asObjects.AsObjectsToken = {name: 'startObject'};
+  const output: ReturnType<typeof fn> = objToken;
+  t.ok(output);
   t.ok(objToken);
 
   const opts: asObjects.AsObjectsOptions = {packKeys: true, useStringValues: false, fieldPrefix: 'field'};

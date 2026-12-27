@@ -13,7 +13,9 @@ import type {Token as ParserToken} from './parser.js';
  * @param options - AsObjects configuration.
  * @returns A flushable function for use in a `chain()` pipeline.
  */
-declare function asObjects(options?: asObjects.AsObjectsOptions): Flushable<ParserToken, Many<asObjects.AsObjectsToken> | typeof none>;
+declare function asObjects(
+  options?: asObjects.AsObjectsOptions
+): Flushable<ParserToken, asObjects.AsObjectsToken | Many<asObjects.AsObjectsToken> | typeof none>;
 
 declare namespace asObjects {
   /**

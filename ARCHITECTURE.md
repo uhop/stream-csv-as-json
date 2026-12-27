@@ -118,6 +118,9 @@ interchange protocol shared with `stream-json`. The `.d.ts` exports these as dis
    - Before each field value, emits `startKey`/`stringChunk`/`endKey` and/or `keyValue` tokens with the field name.
    - `endArray` → `endObject`
 
+The tokens without a value (`startObject`/`endObject`/`startKey`/`endKey`) are module-level singletons, as in the parser, and a single token is returned bare,
+not wrapped in a `Many`.
+
 Options:
 
 - `packKeys` (default: true) — emit `keyValue` tokens.

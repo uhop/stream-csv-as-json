@@ -83,3 +83,17 @@ test('as-objects (web): every split gives the same objects', async t => {
     }
   }
 });
+
+test('as-objects (web): emits a key in front of each field', async t => {
+  for (const [options, expected] of [
+    [
+      {},
+      'startObject startKey stringChunk:a endKey keyValue:a startString stringChunk:1 endString stringValue:1 ' +
+        'startKey stringChunk:field1 endKey keyValue:field1 startString endString stringValue: endObject startObject endObject'
+    ],
+    [{streamValues: false}, 'startObject keyValue:a stringValue:1 keyValue:field1 stringValue: endObject startObject endObject']
+  ]) {
+    const tokens = await drain(chain([readWebString('a\r\n1,\r\n\r\n'), parser(options), asObjects(options)]));
+    t.equal(tokens.map(({name, value}) => (value === undefined ? name : name + ':' + value)).join(' '), expected, JSON.stringify(options));
+  }
+});

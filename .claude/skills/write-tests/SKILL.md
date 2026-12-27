@@ -26,8 +26,8 @@ Follow the tape-six skill and testing guide, then this project's conventions:
   chunk and then `none`, and spread `getManyValues(result)` from `stream-chain/core`.
 - Common Node pattern: `chain([readString(input), component()])`, collect via `'data'` events, verify on `'end'` with `t.deepEqual()`. Common Web pattern:
   `await drain(chain([readWebString(input), component()]))`.
-- Comparing raw token streams: map tokens to fresh objects before `t.deepEqual()`. The parser emits module-level singletons for structural tokens, and deep6's
-  shared-reference handling reports a false negative on repeated references.
+- Comparing raw token streams: map tokens to fresh objects before `t.deepEqual()`. The parser and `asObjects` emit module-level singletons for structural
+  tokens, and deep6's shared-reference handling reports a false negative on repeated references.
 - `everySplit(text)` yields `[title, chunks]` for every chunk size, over the text and over its UTF-8 bytes. Pass `chunks` to `readString` or `readWebString`.
   Small chunks force the parser off its `charCodeAt` fast path onto its incremental fallback, so keep that coverage when touching the parser.
 - Build invisible and unpaired characters in code, never as literals: `String.fromCharCode(0xfeff)` for a byte-order mark, `String.fromCodePoint(0x1f600)` and

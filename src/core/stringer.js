@@ -98,7 +98,9 @@ const stringer = options => {
         return heldSurrogate ? takeHeld() + '"' : '"';
       case 'stringChunk': {
         if (inKey) return none;
-        let value = chunk.value.replace(/"/g, '""');
+        let value = chunk.value;
+        // most values hold no quote, and includes() is cheaper than a replace() that finds none
+        if (value.includes('"')) value = value.replace(/"/g, '""');
         if (heldSurrogate) value = takeHeld() + value;
         const last = value.charCodeAt(value.length - 1);
         if (last >= 0xd800 && last <= 0xdbff) {

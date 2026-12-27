@@ -2,6 +2,11 @@
 
 import {flushable, many, none} from 'stream-chain/core';
 
+const tokenStartObject = {name: 'startObject'},
+  tokenEndObject = {name: 'endObject'},
+  tokenStartKey = {name: 'startKey'},
+  tokenEndKey = {name: 'endKey'};
+
 const asObjects = options => {
   let fieldPrefix = 'field';
   let packKeys = true,
@@ -26,15 +31,14 @@ const asObjects = options => {
 
   const getKey = () => (fieldIndex < keys.length && keys[fieldIndex]) || fieldPrefix + fieldIndex;
 
-  const emitKey = tokens => {
-    const key = getKey();
+  const withKey = chunk => {
+    const key = getKey(),
+      tokens = [];
     ++fieldIndex;
-    if (streamKeys) {
-      tokens.push({name: 'startKey'});
-      tokens.push({name: 'stringChunk', value: key});
-      tokens.push({name: 'endKey'});
-    }
+    streamKeys && tokens.push(tokenStartKey, {name: 'stringChunk', value: key}, tokenEndKey);
     packKeys && tokens.push({name: 'keyValue', value: key});
+    tokens.push(chunk);
+    return many(tokens);
   };
 
   const headerCollector = chunk => {
@@ -87,29 +91,20 @@ const asObjects = options => {
       }
     }
 
-    const tokens = [];
-
     switch (chunk.name) {
       case 'startArray':
-        tokens.push({name: 'startObject'});
-        break;
+        return tokenStartObject;
       case 'endArray':
-        tokens.push({name: 'endObject'});
         fieldIndex = 0;
-        break;
+        return tokenEndObject;
       case 'startString':
-        emitKey(tokens);
         passThrough = true;
         expected = '';
-        tokens.push(chunk);
-        break;
+        return withKey(chunk);
       case 'stringValue':
-        emitKey(tokens);
-        tokens.push(chunk);
-        break;
+        return withKey(chunk);
     }
-
-    return tokens.length ? many(tokens) : none;
+    return none;
   });
 };
 
