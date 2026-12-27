@@ -4,29 +4,21 @@ import chain from 'stream-chain';
 import parser from '../../src/parser.js';
 import Assembler from 'stream-json/assembler.js';
 
-import {readString} from '../helpers.js';
+import {drain, everySplit, readString} from '../helpers.js';
 
-const table = [
-  ['1', '', '', '"'],
-  ['2', 'three', 'four', 'five']
-];
-const input = table.map(row => row.map(value => (/[,\r\n"]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value)).join(',')).join('\r\n');
+const input = '1,,"",""""\r\n2,three,"é,\r\n""😀""",five\r\r\n\n"last"',
+  expected = [['1', '', '', '"'], ['2', 'three', 'é,\r\n"😀"', 'five'], [], [], ['last']];
 
-const runSlidingWindowTest = quant =>
-  test.asPromise('sliding: quant=' + quant, (t, resolve, reject) => {
-    const pipeline = chain([readString(input, quant), parser()]);
-    const asm = new Assembler();
-    const result = [];
-
-    pipeline.on('data', token => {
-      asm[token.name] && asm[token.name](token.value);
-      if (asm.done) result.push(asm.current);
-    });
-    pipeline.on('error', reject);
-    pipeline.on('end', () => {
-      t.deepEqual(result, table);
-      resolve();
-    });
+for (const options of [{}, {streamStrings: false}]) {
+  test('parser: every split gives the same rows, ' + JSON.stringify(options), async t => {
+    for (const [title, chunks] of everySplit(input)) {
+      const asm = new Assembler(),
+        rows = [];
+      for (const token of await drain(chain([readString(chunks), parser(options)]))) {
+        asm.consume(token);
+        if (asm.done) rows.push(asm.current);
+      }
+      t.deepEqual(rows, expected, title);
+    }
   });
-
-for (let i = 1; i <= 12; ++i) runSlidingWindowTest(i);
+}

@@ -34,7 +34,7 @@ src/
     └── index.js (+.d.ts)
 tests/                    # Tests (tape-six)
 ├── helpers.js            # Node helpers: readString (chunked input), streamToArray
-├── web-helpers.js        # Browser-safe Web Streams helpers: readWebString, drain, writeAndCollect
+├── web-helpers.js        # Browser-safe helpers: readWebString, everySplit, chunksOf, drain, writeAndCollect
 ├── node/test-*.js        # Node-substrate suites + test-types.ts
 ├── web/test-*.js         # Web-substrate suites (mirror the node suites)
 └── data/sample.csv.gz    # Sample compressed CSV for tests
@@ -239,6 +239,7 @@ After `asObjects` converts rows to object tokens, `stream-json`'s `streamValues`
 - **Type-check (`.d.ts`)**: `npm run ts-check` (`tsc --noEmit`). **JS lint**: `npm run js-check` (`tsc --project tsconfig.check.json` over `src/`). **TS typing
   tests**: `npm run ts-test`.
 - **Lint**: `npm run lint` / `npm run lint:fix`. **Bench**: `npm run bench`.
-- **Helpers**: `tests/helpers.js` (`readString`) for Node; `tests/web-helpers.js` (`readWebString`, `drain`) for Web — browser-safe, no `node:*`.
+- **Helpers**: `tests/helpers.js` (`readString`) for Node; `tests/web-helpers.js` (`readWebString`, `drain`) for Web — browser-safe, no `node:*`. Both export
+  `everySplit`, which feeds a test every chunk size.
 - The `tape6` config in `package.json` carries an `importmap` that routes `stream-chain` / `stream-chain/{web,core}` / `stream-json` to their source files for
   cross-runtime and browser runs.

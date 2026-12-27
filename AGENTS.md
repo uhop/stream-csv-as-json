@@ -64,8 +64,8 @@ stream-csv-as-json/
 │       ├── stringer.js (+.d.ts)   # stringerToFile = gen(stringer, asyncBlockWriter), plus close()
 │       └── index.js (+.d.ts)
 ├── tests/                  # Tests (tape-six)
-│   ├── helpers.js          # Node test helpers (readString, streamToArray)
-│   ├── web-helpers.js      # Browser-safe Web Streams helpers (readWebString, drain, writeAndCollect)
+│   ├── helpers.js          # Node test helpers (readString, streamToArray), plus the Web ones
+│   ├── web-helpers.js      # Browser-safe Web Streams helpers (readWebString, everySplit, drain, writeAndCollect)
 │   ├── node/test-*.js      # Node-substrate suites + test-types.ts
 │   ├── web/test-*.js       # Web-substrate suites (mirror the node suites)
 │   └── data/sample.csv.gz  # Sample compressed CSV for tests
@@ -225,6 +225,8 @@ test.asPromise('example test (web)', async (t, resolve, reject) => {
   native Web Streams.
 - `tests/helpers.js` (`readString`) for Node; `tests/web-helpers.js` (`readWebString`, `drain`) for Web. Web tests must not import `node:*` and use
   `stream-json/web/assembler.js`.
+- A test of chunk handling runs its input through `everySplit(text)`: every chunk size, over the text and over its UTF-8 bytes. Don't pick chunk sizes by hand.
+  Use `chunksOf(input, size)` when a test needs one particular size. Both helpers come from `tests/web-helpers.js`, and `tests/helpers.js` exports them too.
 - Property tests live in `tests/node/test-property-parser.js` (`fast-check` with the `tape-six-fast-check` plugin's `t.prop()`): generated rows, separators, and
   terminators, split anywhere as strings or UTF-8 bytes, must parse back to the same rows, with no surrogate pair split between two `stringChunk` tokens; the
   stringer must round-trip them in both modes. A counterexample is a bug report: reproduce it as a fixed test before fixing.

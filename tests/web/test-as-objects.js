@@ -7,7 +7,7 @@ import parser from '../../src/web/parser.js';
 import asObjects from '../../src/web/as-objects.js';
 import Assembler from 'stream-json/web/assembler.js';
 
-import {readWebString, drain} from '../web-helpers.js';
+import {drain, everySplit, readWebString} from '../web-helpers.js';
 
 const assemble = tokens => {
   const asm = new Assembler();
@@ -68,5 +68,18 @@ test.asPromise('as-objects (web): withParser pipeline', async (t, resolve, rejec
     resolve();
   } catch (e) {
     reject(e);
+  }
+});
+
+test('as-objects (web): every split gives the same objects', async t => {
+  const input = 'é😀,"b ""b"",\r\n",,d\r\n1,2,3,4\r\n5,"6",,8,9\r\n',
+    expected = [
+      {'é😀': '1', 'b "b",\r\n': '2', field2: '3', d: '4'},
+      {'é😀': '5', 'b "b",\r\n': '6', field2: '', d: '8', field4: '9'}
+    ];
+  for (const options of [{}, {streamStrings: false}]) {
+    for (const [title, chunks] of everySplit(input)) {
+      t.deepEqual(assemble(await drain(chain([readWebString(chunks), parser(options), asObjects()]))), expected, JSON.stringify(options) + ', ' + title);
+    }
   }
 });

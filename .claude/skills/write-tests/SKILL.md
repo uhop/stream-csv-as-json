@@ -28,8 +28,8 @@ Follow the tape-six skill and testing guide, then this project's conventions:
   `await drain(chain([readWebString(input), component()]))`.
 - Comparing raw token streams: map tokens to fresh objects before `t.deepEqual()`. The parser emits module-level singletons for structural tokens, and deep6's
   shared-reference handling reports a false negative on repeated references.
-- `readString` accepts a chunk size: sliding-window sizes 1–12 force the parser's incremental fallback path off its `charCodeAt` fast path, so keep that
-  coverage when touching the parser. `readString(Buffer.from(text), 1)` feeds bytes one at a time through the UTF-8 decoder.
+- `everySplit(text)` yields `[title, chunks]` for every chunk size, over the text and over its UTF-8 bytes. Pass `chunks` to `readString` or `readWebString`.
+  Small chunks force the parser off its `charCodeAt` fast path onto its incremental fallback, so keep that coverage when touching the parser.
 - Build invisible and unpaired characters in code, never as literals: `String.fromCharCode(0xfeff)` for a byte-order mark, `String.fromCodePoint(0x1f600)` and
   its `charAt(0)` / `charAt(1)` for a surrogate pair and its halves. A raw U+FEFF is invisible in a diff, and a lone surrogate cannot be stored in a UTF-8 file.
 - `tests/data/sample.csv.gz` is the large fixture (18126 rows) exercising both parser paths.

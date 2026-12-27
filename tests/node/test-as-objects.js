@@ -5,7 +5,17 @@ import parser from '../../src/parser.js';
 import asObjects from '../../src/as-objects.js';
 import Assembler from 'stream-json/assembler.js';
 
-import {readString} from '../helpers.js';
+import {drain, everySplit, readString} from '../helpers.js';
+
+const assemble = tokens => {
+  const asm = new Assembler(),
+    result = [];
+  for (const token of tokens) {
+    asm.consume(token);
+    if (asm.done) result.push(asm.current);
+  }
+  return result;
+};
 
 test.asPromise('as-objects: simple', (t, resolve, reject) => {
   const input = 'alpha,beta,gamma\r\n1,,"",""""\r\n2,three,"four",five\r\n',
@@ -109,4 +119,17 @@ test.asPromise('as-objects: withParser pipeline', (t, resolve, reject) => {
     t.deepEqual(result, expected);
     resolve();
   });
+});
+
+test('as-objects: every split gives the same objects', async t => {
+  const input = 'é😀,"b ""b"",\r\n",,d\r\n1,2,3,4\r\n5,"6",,8,9\r\n',
+    expected = [
+      {'é😀': '1', 'b "b",\r\n': '2', field2: '3', d: '4'},
+      {'é😀': '5', 'b "b",\r\n': '6', field2: '', d: '8', field4: '9'}
+    ];
+  for (const options of [{}, {streamStrings: false}]) {
+    for (const [title, chunks] of everySplit(input)) {
+      t.deepEqual(assemble(await drain(chain([readString(chunks), parser(options), asObjects()]))), expected, JSON.stringify(options) + ', ' + title);
+    }
+  }
 });

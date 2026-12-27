@@ -8,7 +8,7 @@ import {chain} from 'stream-chain/web';
 import parser from '../../src/web/parser.js';
 import Assembler from 'stream-json/web/assembler.js';
 
-import {readWebString, drain} from '../web-helpers.js';
+import {drain, everySplit, readWebString} from '../web-helpers.js';
 
 const assemble = tokens => {
   const asm = new Assembler();
@@ -166,29 +166,24 @@ test.asPromise('parser (web): header longer than data row', async (t, resolve, r
   }
 });
 
-test.asPromise('parser (web): strips leading UTF-8 BOM', async (t, resolve, reject) => {
-  try {
-    const out = await drain(chain([readWebString('﻿a,b\r\n1,2\r\n'), parser()]));
-    t.deepEqual(assemble(out), [
-      ['a', 'b'],
-      ['1', '2']
-    ]);
-    resolve();
-  } catch (e) {
-    reject(e);
+const BOM = String.fromCharCode(0xfeff);
+
+test('parser (web): drops one leading BOM at every split', async t => {
+  for (const [title, chunks] of everySplit(BOM + 'a,b\r\n')) {
+    t.deepEqual(assemble(await drain(chain([readWebString(chunks), parser()]))), [['a', 'b']], title);
   }
 });
 
-const BOM = String.fromCharCode(0xfeff);
-
-test('parser (web): drops one leading U+FEFF, not two', async t => {
-  const out = await drain(chain([readWebString(BOM + BOM + 'a,b\r\n'), parser()]));
-  t.deepEqual(assemble(out), [[BOM + 'a', 'b']]);
+test('parser (web): drops one leading U+FEFF, not two, at every split', async t => {
+  for (const [title, chunks] of everySplit(BOM + BOM + 'a,b\r\n')) {
+    t.deepEqual(assemble(await drain(chain([readWebString(chunks), parser()]))), [[BOM + 'a', 'b']], title);
+  }
 });
 
-test('parser (web): keeps a leading BOM with ignoreBOM', async t => {
-  const out = await drain(chain([readWebString(BOM + 'a,b\r\n'), parser({ignoreBOM: true})]));
-  t.deepEqual(assemble(out), [[BOM + 'a', 'b']]);
+test('parser (web): keeps a leading BOM with ignoreBOM at every split', async t => {
+  for (const [title, chunks] of everySplit(BOM + 'a,b\r\n')) {
+    t.deepEqual(assemble(await drain(chain([readWebString(chunks), parser({ignoreBOM: true})]))), [[BOM + 'a', 'b']], title);
+  }
 });
 
 test.asPromise('parser (web): throws on character after closing quote', async (t, resolve, reject) => {
@@ -241,20 +236,10 @@ test.asPromise('parser (web): regex-special separator (period)', async (t, resol
   }
 });
 
-const runSlidingWindowTest = quant =>
-  test.asPromise('parser (web): sliding window quant=' + quant, async (t, resolve, reject) => {
-    try {
-      const table = [
-        ['1', '', '', '"'],
-        ['2', 'three', 'four', 'five']
-      ];
-      const input = table.map(row => row.map(value => (/[,\r\n"]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value)).join(',')).join('\r\n');
-      const out = await drain(chain([readWebString(input, quant), parser()]));
-      t.deepEqual(assemble(out), table);
-      resolve();
-    } catch (e) {
-      reject(e);
-    }
-  });
-
-for (let i = 1; i <= 12; ++i) runSlidingWindowTest(i);
+test('parser (web): every split gives the same rows', async t => {
+  const input = '1,,"",""""\r\n2,three,"é,\r\n""😀""",five\r\r\n\n"last"',
+    expected = [['1', '', '', '"'], ['2', 'three', 'é,\r\n"😀"', 'five'], [], [], ['last']];
+  for (const [title, chunks] of everySplit(input)) {
+    t.deepEqual(assemble(await drain(chain([readWebString(chunks), parser()]))), expected, title);
+  }
+});

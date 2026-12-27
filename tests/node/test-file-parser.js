@@ -81,20 +81,21 @@ test('parseFile: keeps a leading BOM with ignoreBOM', async t => {
   });
 });
 
-test.asPromise('parseFile: tiny readBlockSize exercises cross-block + UTF-8', async (t, resolve, reject) => {
-  try {
-    await inTempDir(async dir => {
-      const path = join(dir, 'utf8.csv');
-      await writeFile(path, 'name,emoji\r\nrocket,🚀\r\nsnowman,☃\r\n');
-      const rows = await rowsOf(path, {readBlockSize: 3});
-      t.deepEqual(rows, [
-        ['name', 'emoji'],
-        ['rocket', '🚀'],
-        ['snowman', '☃']
-      ]);
-    });
-    resolve();
-  } catch (e) {
-    reject(e);
-  }
+test('parseFile: every readBlockSize gives the same rows', async t => {
+  await inTempDir(async dir => {
+    const bytes = Buffer.from('name,emoji\r\nrocket,🚀\r\nsnowman,☃\r\n'),
+      path = join(dir, 'utf8.csv');
+    await writeFile(path, bytes);
+    for (let readBlockSize = 1; readBlockSize <= bytes.length; ++readBlockSize) {
+      t.deepEqual(
+        await rowsOf(path, {readBlockSize}),
+        [
+          ['name', 'emoji'],
+          ['rocket', '🚀'],
+          ['snowman', '☃']
+        ],
+        `readBlockSize: ${readBlockSize}`
+      );
+    }
+  });
 });

@@ -8,7 +8,9 @@ import {getManyValues, none} from 'stream-chain/core';
 import {parser, csvParser} from '../../src/parser.js';
 import Assembler from 'stream-json/assembler.js';
 
-import {readString} from '../helpers.js';
+import {everySplit, readString} from '../helpers.js';
+
+const BOM = String.fromCharCode(0xfeff);
 
 test.asPromise('parser: low-level tokens', (t, resolve, reject) => {
   const input = ',x,\r\n"""\r\n"',
@@ -251,27 +253,6 @@ test.asPromise('parser: header longer than data row', (t, resolve, reject) => {
   });
 });
 
-test.asPromise('parser: strips leading UTF-8 BOM', (t, resolve, reject) => {
-  const input = '﻿a,b\r\n1,2\r\n',
-    result = [];
-
-  const pipeline = chain([readString(input), parser()]);
-  const asm = new Assembler();
-
-  pipeline.on('data', token => {
-    asm[token.name] && asm[token.name](token.value);
-    if (asm.done) result.push(asm.current);
-  });
-  pipeline.on('error', reject);
-  pipeline.on('end', () => {
-    t.deepEqual(result, [
-      ['a', 'b'],
-      ['1', '2']
-    ]);
-    resolve();
-  });
-});
-
 const rowsOf = (source, options) =>
   new Promise((resolve, reject) => {
     const result = [],
@@ -285,17 +266,20 @@ const rowsOf = (source, options) =>
     pipeline.on('end', () => resolve(result));
   });
 
-test('parser: drops one leading U+FEFF, not two', async t => {
-  t.deepEqual(await rowsOf(readString('\uFEFF\uFEFFa,b\r\n')), [['\uFEFFa', 'b']]);
+const checkEverySplit = async (t, input, expected, options) => {
+  for (const [title, chunks] of everySplit(input)) t.deepEqual(await rowsOf(readString(chunks), options), expected, title);
+};
+
+test('parser: drops one leading BOM at every split', async t => {
+  await checkEverySplit(t, BOM + 'a,b\r\n', [['a', 'b']]);
 });
 
-test('parser: drops a leading BOM split across byte chunks', async t => {
-  t.deepEqual(await rowsOf(readString(Buffer.from('\uFEFFa,b\r\n'), 1)), [['a', 'b']]);
+test('parser: drops one leading U+FEFF, not two, at every split', async t => {
+  await checkEverySplit(t, BOM + BOM + 'a,b\r\n', [[BOM + 'a', 'b']]);
 });
 
-test('parser: keeps a leading BOM with ignoreBOM', async t => {
-  t.deepEqual(await rowsOf(readString('\uFEFFa,b\r\n'), {ignoreBOM: true}), [['\uFEFFa', 'b']], 'strings');
-  t.deepEqual(await rowsOf(readString(Buffer.from('\uFEFFa,b\r\n'), 1), {ignoreBOM: true}), [['\uFEFFa', 'b']], 'bytes');
+test('parser: keeps a leading BOM with ignoreBOM at every split', async t => {
+  await checkEverySplit(t, BOM + 'a,b\r\n', [[BOM + 'a', 'b']], {ignoreBOM: true});
 });
 
 test('parser: csvParser leaves a leading BOM in the first field', t => {
@@ -311,34 +295,34 @@ test('parser: csvParser leaves a leading BOM in the first field', t => {
   );
 });
 
-test('parser: a multi-character separator split between chunks', async t => {
-  const input = 'a||b\r\n"c"||"d"\r\n||\r\n',
-    expected = [
+test('parser: a multi-character separator at every split', async t => {
+  await checkEverySplit(
+    t,
+    'a||b\r\n"c"||"d"\r\n||\r\n',
+    [
       ['a', 'b'],
       ['c', 'd'],
       ['', '']
-    ];
-  for (let quant = 1; quant <= 6; ++quant) {
-    t.deepEqual(await rowsOf(readString(input, quant), {separator: '||'}), expected, 'quant=' + quant);
-  }
+    ],
+    {separator: '||'}
+  );
 });
 
 test('parser: an unquoted field may hold characters of a multi-character separator', async t => {
-  const input = 'a|b||c\r\nd||e|\r\n|f||g\r\n',
-    expected = [
+  await checkEverySplit(
+    t,
+    'a|b||c\r\nd||e|\r\n|f||g\r\n',
+    [
       ['a|b', 'c'],
       ['d', 'e|'],
       ['|f', 'g']
-    ];
-  for (let quant = 1; quant <= 6; ++quant) {
-    t.deepEqual(await rowsOf(readString(input, quant), {separator: '||'}), expected, 'quant=' + quant);
-  }
+    ],
+    {separator: '||'}
+  );
 });
 
 test('parser: an ambiguous multi-character separator splits at its earliest match', async t => {
-  for (let quant = 1; quant <= 6; ++quant) {
-    t.deepEqual(await rowsOf(readString('a|||b\r\n', quant), {separator: '||'}), [['a', '|b']], 'quant=' + quant);
-  }
+  await checkEverySplit(t, 'a|||b\r\n', [['a', '|b']], {separator: '||'});
 });
 
 test.asPromise('parser: throws on character after closing quote', (t, resolve, reject) => {
