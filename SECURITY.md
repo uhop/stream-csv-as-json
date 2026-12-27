@@ -28,8 +28,8 @@ input.
 **Intended input is data you own or trust** &mdash; exports, database dumps, logs, files your own systems produce. The library isn't designed for CSV from the
 open internet or from untrusted users.
 
-One class is in scope: **an effect beyond the data**, where a documented component changes an object it didn't create, or performs an operation its caller
-didn't ask for, such as writing to a path your code didn't hand it.
+One class is in scope: **an effect beyond the data**, where a documented component changes an object's prototype, changes an object it didn't create, or
+performs an operation its caller didn't ask for, such as writing to a path your code didn't hand it.
 
 ## Out of scope
 
