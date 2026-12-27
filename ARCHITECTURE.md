@@ -18,7 +18,7 @@ src/
 │   ├── stringer.js (+.d.ts)      # Token stream → CSV text
 │   ├── utils/with-parser.js (+.d.ts)  # parser + fn composition
 │   ├── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
-│   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength and maxHeaderLength
+│   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength
 ├── index.js (+.d.ts)     # Node entry: default = parser + emit()
 ├── parser.js (+.d.ts)    # Node wrapper: attaches .asStream + .asWebStream
 ├── as-objects.js (+.d.ts)
@@ -128,7 +128,7 @@ Options:
 - `packKeys` (default: true) — emit `keyValue` tokens.
 - `streamKeys` (default: true) — emit `startKey`/`stringChunk`/`endKey` tokens.
 - `fieldPrefix` (default: `'field'`) — prefix for unnamed fields (used when data has more columns than headers, or when a header cell is empty).
-- `maxHeaderLength` (default: `2 ** 28`) — the longest header row, its names plus one for each; past it, a `RangeError`.
+- `maxHeaderLength` (default: `2 ** 26`) — the longest header row, its names plus one for each; past it, a `RangeError`.
 - `useStringValues` / `useValues` — deprecated no-op kept for backward compatibility; the header collector now auto-detects parser mode.
 
 Methods: `asObjects.asStream(options)` (Node `Duplex`), `asObjects.asWebStream(options)` (Web pair), `asObjects.withParser(options)` (parser + asObjects
@@ -174,7 +174,7 @@ flush signal. They resolve through the `./*` export (no dedicated `exports` entr
 
 ```
 src/core/parser.js          ── stream-chain/core (flushable, gen, many, none), stream-chain/utils/fixUtf8Stream, src/core/utils/escape-regexp, src/core/utils/max-packed-length
-src/core/as-objects.js      ── stream-chain/core (flushable, many, none), src/core/utils/max-packed-length
+src/core/as-objects.js      ── stream-chain/core (flushable, many, none)
 src/core/stringer.js        ── stream-chain/core (flushable, none), src/core/utils/escape-regexp
 src/core/utils/with-parser.js ── stream-chain/core (gen), src/core/parser
 src/core/utils/escape-regexp.js ── (standalone, no imports)

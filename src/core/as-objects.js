@@ -2,7 +2,8 @@
 
 import {flushable, many, none} from 'stream-chain/core';
 
-import DEFAULT_MAX_PACKED_LENGTH from './utils/max-packed-length.js';
+// 64 Mi units: the names of a header this long take about 330 MiB, so the error comes before a small heap runs out
+const DEFAULT_MAX_HEADER_LENGTH = 2 ** 26;
 
 const tokenStartObject = {name: 'startObject'},
   tokenEndObject = {name: 'endObject'},
@@ -23,7 +24,7 @@ const asObjects = options => {
   }
   !packKeys && (streamKeys = true);
 
-  const maxHeaderLength = options?.maxHeaderLength ?? DEFAULT_MAX_PACKED_LENGTH;
+  const maxHeaderLength = options?.maxHeaderLength ?? DEFAULT_MAX_HEADER_LENGTH;
 
   const keys = [];
   let headerLength = 0;

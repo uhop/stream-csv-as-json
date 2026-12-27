@@ -1,5 +1,5 @@
 /**
- * Internal: the default `maxPackedLength` for the parser and `maxHeaderLength` for `asObjects`.
+ * Internal: the default `maxPackedLength` for the parser.
  * Not part of the public API.
  */
 declare const DEFAULT_MAX_PACKED_LENGTH: number;

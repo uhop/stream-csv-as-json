@@ -1,5 +1,6 @@
 import test from 'tape-six';
 import chain from 'stream-chain';
+import {none} from 'stream-chain/core';
 
 import parser from '../../src/parser.js';
 import asObjects from '../../src/as-objects.js';
@@ -32,4 +33,10 @@ test('as-objects: maxHeaderLength covers the header row only', async t => {
 
 test('as-objects: maxHeaderLength reaches asObjects through withParser()', async t => {
   await t.rejects(drain(chain([readString(header), asObjects.withParser({maxHeaderLength: 5})])), RangeError);
+});
+
+test('as-objects: maxHeaderLength defaults to 64 Mi code units', t => {
+  const name = length => ({name: 'stringValue', value: 'x'.repeat(length)});
+  t.equal(asObjects()(name(2 ** 26 - 1)), none);
+  t.throws(() => asObjects()(name(2 ** 26)), RangeError);
 });

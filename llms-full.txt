@@ -213,7 +213,7 @@ Options:
 - `streamKeys` (boolean, default: true) — emit `startKey`/`stringChunk`/`endKey` tokens for field names.
 - `streamValues` (boolean) — alias for `streamKeys`.
 - `fieldPrefix` (string, default: `'field'`) — prefix for unnamed fields when data has more columns than headers, or when a header cell is empty. Field name becomes `fieldPrefix + index`.
-- `maxHeaderLength` (number, default: `2 ** 28`, 256 Mi) — maximum length of the header row, in UTF-16 code units: the total length of its field names, plus one for each name; past it `asObjects` throws a `RangeError`. It stops a file whose row terminators the parser doesn't recognize, where every field is a header name. Pass `Infinity` to disable.
+- `maxHeaderLength` (number, default: `2 ** 26`, 64 Mi) — maximum length of the header row, in UTF-16 code units: the total length of its field names, plus one for each name; past it `asObjects` throws a `RangeError`. It stops a file whose row terminators the parser doesn't recognize, where every field is a header name. Pass `Infinity` to disable.
 - `useStringValues` / `useValues` — deprecated no-ops kept for backward compatibility (see Header auto-detection below).
 
 If `packKeys` is false, `streamKeys` is forced to true.

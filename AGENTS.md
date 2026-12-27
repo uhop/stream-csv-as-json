@@ -49,7 +49,7 @@ stream-csv-as-json/
 │   │   ├── stringer.js (+.d.ts)
 │   │   ├── utils/with-parser.js (+.d.ts)
 │   │   ├── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
-│   │   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength and maxHeaderLength
+│   │   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength
 │   ├── index.js (+.d.ts)   # Node entry: default = parser + emit()
 │   ├── parser.js (+.d.ts)  # Node wrapper: attaches .asStream + .asWebStream
 │   ├── as-objects.js (+.d.ts)
@@ -110,7 +110,7 @@ stream-csv-as-json/
   named-export mirror) serves both import forms, so `import {parser} from '…'` works. The `.asStream` / `.asWebStream` adapter methods are real API, not
   artifacts.
 - **State that grows with the input gets a cap** that throws a `RangeError`, with `Infinity` to opt out, as `maxPackedLength` does for a held field and
-  `maxHeaderLength` for the header row (their default is in `src/core/utils/max-packed-length.js`).
+  `maxHeaderLength` for the header row.
 - **Do not modify or delete test expectations** without understanding why they changed.
 - **Token-based architecture.** The parser produces `{name, value}` tokens compatible with `stream-json`'s token protocol. All components operate on this
   protocol.
@@ -141,7 +141,7 @@ stream-csv-as-json/
 - **asObjects** (`src/core/as-objects.js`) transforms the token stream: uses the first row as field names, converts subsequent rows from array tokens to object
   tokens.
   - Factory: `asObjects(options)`. `asObjects.asStream(options)` / `asObjects.asWebStream(options)`.
-  - Options: `packKeys`, `streamKeys`, `fieldPrefix` (default: `'field'`), `maxHeaderLength` (default: `2 ** 28`; a longer header row throws a `RangeError`).
+  - Options: `packKeys`, `streamKeys`, `fieldPrefix` (default: `'field'`), `maxHeaderLength` (default: `2 ** 26`; a longer header row throws a `RangeError`).
   - The header collector auto-detects the upstream parser's mode (stream tokens or packed `stringValue`); the legacy `useStringValues` / `useValues` options are
     deprecated no-ops.
   - `asObjects.withParser(options)` / `.withParserAsStream(options)` / `.withParserAsWebStream(options)` for combined pipelines.
