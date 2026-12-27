@@ -49,7 +49,7 @@ stream-csv-as-json/
 │   │   ├── stringer.js (+.d.ts)
 │   │   ├── utils/with-parser.js (+.d.ts)
 │   │   ├── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
-│   │   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength
+│   │   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength and maxHeaderLength
 │   ├── index.js (+.d.ts)   # Node entry: default = parser + emit()
 │   ├── parser.js (+.d.ts)  # Node wrapper: attaches .asStream + .asWebStream
 │   ├── as-objects.js (+.d.ts)
@@ -95,7 +95,8 @@ stream-csv-as-json/
   `.asStream` + `.asWebStream`. `src/web/*` attaches `.asWebStream` only. Keep the algorithm in `core/`; the wrappers are thin.
 - **Browser safety is load-bearing.** Nothing reachable from `src/core/*`, `src/web/*`, `tests/web/*`, or `tests/web-helpers.js` may import `node:*`. Web tests
   use `stream-json/web/assembler.js`, never `stream-json/assembler.js`. Two checks, in increasing order of strength:
-  - a grep audit — `grep -rnE "(from|require\()\s*['\"]node:" src/core src/web tests/web tests/web-helpers.js` must return nothing;
+  - `tests/node/test-browser-safe.js`, part of `npm test` and CI — reads the imports of those folders, typings included, against a list of what each may import.
+    Add a package entry to that list only after checking that it reaches no `node:*` module;
   - `npm run test:browser` — the `tests/web/` suite in real headless chromium, where a `node:*` leak fails to load. The CLI runtimes (Node/Bun/Deno) all expose
     `node:`, so **only this run proves the invariant**.
 - **`test:browser` is development-only and must never enter CI.** `tape-six-puppeteer` is a normal `devDependency`; the repository's **`.npmrc` carrying
@@ -108,8 +109,8 @@ stream-csv-as-json/
 - **No CJS export artifacts.** Don't attach `x.x = x` self-aliases (`parser.parser = parser`) to exported functions: `export default X; export {X}` (the
   named-export mirror) serves both import forms, so `import {parser} from '…'` works. The `.asStream` / `.asWebStream` adapter methods are real API, not
   artifacts.
-- **State that grows with the input gets a cap** that throws a `RangeError`, with `Infinity` to opt out, as `maxPackedLength` does for a held field (its default
-  is in `src/core/utils/max-packed-length.js`).
+- **State that grows with the input gets a cap** that throws a `RangeError`, with `Infinity` to opt out, as `maxPackedLength` does for a held field and
+  `maxHeaderLength` for the header row (their default is in `src/core/utils/max-packed-length.js`).
 - **Do not modify or delete test expectations** without understanding why they changed.
 - **Token-based architecture.** The parser produces `{name, value}` tokens compatible with `stream-json`'s token protocol. All components operate on this
   protocol.
@@ -140,7 +141,7 @@ stream-csv-as-json/
 - **asObjects** (`src/core/as-objects.js`) transforms the token stream: uses the first row as field names, converts subsequent rows from array tokens to object
   tokens.
   - Factory: `asObjects(options)`. `asObjects.asStream(options)` / `asObjects.asWebStream(options)`.
-  - Options: `packKeys`, `streamKeys`, `fieldPrefix` (default: `'field'`).
+  - Options: `packKeys`, `streamKeys`, `fieldPrefix` (default: `'field'`), `maxHeaderLength` (default: `2 ** 28`; a longer header row throws a `RangeError`).
   - The header collector auto-detects the upstream parser's mode (stream tokens or packed `stringValue`); the legacy `useStringValues` / `useValues` options are
     deprecated no-ops.
   - `asObjects.withParser(options)` / `.withParserAsStream(options)` / `.withParserAsWebStream(options)` for combined pipelines.
@@ -231,6 +232,8 @@ test.asPromise('example test (web)', async (t, resolve, reject) => {
   `stream-json/web/assembler.js`.
 - A test of chunk handling runs its input through `everySplit(text)`: every chunk size, over the text and over its UTF-8 bytes. Don't pick chunk sizes by hand.
   Use `chunksOf(input, size)` when a test needs one particular size. Both helpers come from `tests/web-helpers.js`, and `tests/helpers.js` exports them too.
+- `tests/node/test-short-sequences.js` runs every short sequence of CSV lexemes against a small reference parser, whole and split, and every small table through
+  the stringer. A change of the grammar changes the reference first. `tests/node/test-subpaths.js` imports every module by the package name.
 - Property tests live in `tests/node/test-property-parser.js` (`fast-check` with the `tape-six-fast-check` plugin's `t.prop()`): generated rows, separators, and
   terminators, split anywhere as strings or UTF-8 bytes, must parse back to the same rows, with no surrogate pair split between two `stringChunk` tokens; the
   stringer must round-trip them in both modes. A counterexample is a bug report: reproduce it as a fixed test before fixing.
