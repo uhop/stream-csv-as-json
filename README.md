@@ -162,11 +162,12 @@ The library is built for CSV (comma) and TSV (tab); other separators, including 
 
 ### asObjects options
 
-| Option                        | Default   | Description                                   |
-| ----------------------------- | --------- | --------------------------------------------- |
-| `packKeys` / `packValues`     | `true`    | Emit `keyValue` tokens                        |
-| `streamKeys` / `streamValues` | `true`    | Emit `startKey`/`stringChunk`/`endKey` tokens |
-| `fieldPrefix`                 | `'field'` | Prefix for unnamed/extra fields               |
+| Option                        | Default   | Description                                                          |
+| ----------------------------- | --------- | -------------------------------------------------------------------- |
+| `packKeys` / `packValues`     | `true`    | Emit `keyValue` tokens                                               |
+| `streamKeys` / `streamValues` | `true`    | Emit `startKey`/`stringChunk`/`endKey` tokens                        |
+| `fieldPrefix`                 | `'field'` | Prefix for unnamed/extra fields                                      |
+| `maxHeaderLength`             | `2 ** 28` | Longest header row; past it, a `RangeError`. `Infinity` turns it off |
 
 > `useStringValues` / `useValues` on `asObjects` are deprecated no-ops kept for backward compatibility — the header collector now auto-detects the parser's
 > mode.

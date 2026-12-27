@@ -97,3 +97,9 @@ test('as-objects (web): emits a key in front of each field', async t => {
     t.equal(tokens.map(({name, value}) => (value === undefined ? name : name + ':' + value)).join(' '), expected, JSON.stringify(options));
   }
 });
+
+test('as-objects (web): maxHeaderLength', async t => {
+  const run = options => drain(chain([readWebString('ab,cd\r\n1,2\r\n'), parser(), asObjects(options)]));
+  await t.rejects(run({maxHeaderLength: 5}), RangeError, 'a header past the limit');
+  await t.resolves(run({maxHeaderLength: 6}), 'a header at the limit');
+});

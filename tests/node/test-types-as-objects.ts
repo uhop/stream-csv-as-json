@@ -30,6 +30,6 @@ test('types: as-objects', t => {
   t.ok(output);
   t.ok(objToken);
 
-  const opts: asObjects.AsObjectsOptions = {packKeys: true, useStringValues: false, fieldPrefix: 'field'};
+  const opts: asObjects.AsObjectsOptions = {packKeys: true, useStringValues: false, fieldPrefix: 'field', maxHeaderLength: Infinity};
   t.ok(opts);
 });

@@ -12,6 +12,7 @@ import type {Token as ParserToken} from './parser.js';
  *
  * @param options - AsObjects configuration.
  * @returns A flushable function for use in a `chain()` pipeline.
+ * @throws `RangeError` when the header row is longer than `maxHeaderLength`.
  */
 declare function asObjects(
   options?: asObjects.AsObjectsOptions
@@ -48,6 +49,11 @@ declare namespace asObjects {
     useValues?: boolean;
     /** Prefix for unnamed fields. Default: `'field'`. */
     fieldPrefix?: string;
+    /**
+     * Maximum length of the header row, in UTF-16 code units: the total length of its field names, plus one for each name.
+     * Past it, `asObjects` throws a `RangeError`. Default: `2 ** 28` (256 Mi). Pass `Infinity` to disable the limit.
+     */
+    maxHeaderLength?: number;
   }
 }
 

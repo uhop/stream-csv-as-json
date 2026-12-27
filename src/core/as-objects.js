@@ -2,6 +2,8 @@
 
 import {flushable, many, none} from 'stream-chain/core';
 
+import DEFAULT_MAX_PACKED_LENGTH from './utils/max-packed-length.js';
+
 const tokenStartObject = {name: 'startObject'},
   tokenEndObject = {name: 'endObject'},
   tokenStartKey = {name: 'startKey'},
@@ -21,7 +23,10 @@ const asObjects = options => {
   }
   !packKeys && (streamKeys = true);
 
+  const maxHeaderLength = options?.maxHeaderLength ?? DEFAULT_MAX_PACKED_LENGTH;
+
   const keys = [];
+  let headerLength = 0;
   let headerDone = false;
   let headerBuffer = '';
   let headerStreaming = false;
@@ -41,6 +46,12 @@ const asObjects = options => {
     return many(tokens);
   };
 
+  const addKey = key => {
+    keys.push(key);
+    // an empty name takes memory too
+    ++headerLength;
+  };
+
   const headerCollector = chunk => {
     switch (chunk.name) {
       case 'endArray':
@@ -51,11 +62,14 @@ const asObjects = options => {
         headerBuffer = '';
         break;
       case 'stringChunk':
-        headerStreaming && (headerBuffer += chunk.value);
+        if (headerStreaming) {
+          headerBuffer += chunk.value;
+          headerLength += chunk.value.length;
+        }
         break;
       case 'endString':
         if (headerStreaming) {
-          keys.push(headerBuffer);
+          addKey(headerBuffer);
           headerBuffer = '';
         }
         break;
@@ -63,10 +77,12 @@ const asObjects = options => {
         if (headerStreaming) {
           headerStreaming = false;
         } else {
-          keys.push(chunk.value);
+          headerLength += chunk.value.length;
+          addKey(chunk.value);
         }
         break;
     }
+    if (headerLength > maxHeaderLength) throw new RangeError(`asObjects: the header row exceeds maxHeaderLength (${maxHeaderLength})`);
     return none;
   };
 
