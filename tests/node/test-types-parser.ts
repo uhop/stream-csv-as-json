@@ -30,7 +30,7 @@ test('types: csvParser and ignoreBOM', t => {
   const keepBOM = parser({ignoreBOM: true});
   t.equal(typeof keepBOM, 'function');
 
-  const opts: parser.ParserOptions = {ignoreBOM: false};
+  const opts: parser.ParserOptions = {ignoreBOM: false, maxPackedLength: Infinity};
   t.ok(opts);
 });
 

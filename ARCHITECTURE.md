@@ -17,7 +17,8 @@ src/
 │   ├── as-objects.js (+.d.ts)    # Header row → object token stream
 │   ├── stringer.js (+.d.ts)      # Token stream → CSV text
 │   ├── utils/with-parser.js (+.d.ts)  # parser + fn composition
-│   └── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
+│   ├── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
+│   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength
 ├── index.js (+.d.ts)     # Node entry: default = parser + emit()
 ├── parser.js (+.d.ts)    # Node wrapper: attaches .asStream + .asWebStream
 ├── as-objects.js (+.d.ts)
@@ -89,6 +90,7 @@ interchange protocol shared with `stream-json`. The `.d.ts` exports these as dis
    - `streamStrings`/`streamValues` (default: true) — emit `startString`/`stringChunk`/`endString` tokens for incremental processing.
    - `separator` (default: `','`) — field separator, one or more characters.
    - `ignoreBOM` (default: false) — keep a leading byte-order mark instead of dropping it.
+   - `maxPackedLength` (default: `2 ** 28`) — the longest packed field held between input chunks; past it, a `RangeError`.
 5. The value state takes a `charCodeAt` whole-field fast path: it scans an unquoted field (or a quoted field, decoding `""` escapes) to its terminator in a
    single pass and emits one set of tokens with no regex engine — when the terminating separator/CR/LF is already in the buffer. Fields that abut the buffer
    tail, empty fields, row terminators, and multi-char separators fall back **verbatim** to the incremental sticky-regex (`/y` flag) machine. There, the start
@@ -170,11 +172,12 @@ flush signal. They resolve through the `./*` export (no dedicated `exports` entr
 ## Module dependency graph
 
 ```
-src/core/parser.js          ── stream-chain/core (flushable, gen, many, none), stream-chain/utils/fixUtf8Stream, src/core/utils/escape-regexp
+src/core/parser.js          ── stream-chain/core (flushable, gen, many, none), stream-chain/utils/fixUtf8Stream, src/core/utils/escape-regexp, src/core/utils/max-packed-length
 src/core/as-objects.js      ── stream-chain/core (flushable, many, none)
 src/core/stringer.js        ── stream-chain/core (flushable, none), src/core/utils/escape-regexp
 src/core/utils/with-parser.js ── stream-chain/core (gen), src/core/parser
 src/core/utils/escape-regexp.js ── (standalone, no imports)
+src/core/utils/max-packed-length.js ── (standalone, no imports)
 
 src/parser.js               ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/parser
 src/as-objects.js           ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/as-objects, src/utils/with-parser

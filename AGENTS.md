@@ -48,7 +48,8 @@ stream-csv-as-json/
 │   │   ├── as-objects.js (+.d.ts)
 │   │   ├── stringer.js (+.d.ts)
 │   │   ├── utils/with-parser.js (+.d.ts)
-│   │   └── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
+│   │   ├── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
+│   │   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength
 │   ├── index.js (+.d.ts)   # Node entry: default = parser + emit()
 │   ├── parser.js (+.d.ts)  # Node wrapper: attaches .asStream + .asWebStream
 │   ├── as-objects.js (+.d.ts)
@@ -107,6 +108,8 @@ stream-csv-as-json/
 - **No CJS export artifacts.** Don't attach `x.x = x` self-aliases (`parser.parser = parser`) to exported functions: `export default X; export {X}` (the
   named-export mirror) serves both import forms, so `import {parser} from '…'` works. The `.asStream` / `.asWebStream` adapter methods are real API, not
   artifacts.
+- **State that grows with the input gets a cap** that throws a `RangeError`, with `Infinity` to opt out, as `maxPackedLength` does for a held field (its default
+  is in `src/core/utils/max-packed-length.js`).
 - **Do not modify or delete test expectations** without understanding why they changed.
 - **Token-based architecture.** The parser produces `{name, value}` tokens compatible with `stream-json`'s token protocol. All components operate on this
   protocol.
@@ -119,7 +122,7 @@ stream-csv-as-json/
   - Factory: `parser(options)` returns a flushable function. `parser.asStream(options)` returns a Node `Duplex`; `parser.asWebStream(options)` returns a Web
     `{readable, writable}` pair (Node entry attaches both; Web entry only `.asWebStream`).
   - Options: `packStrings`/`packValues` (default: true), `streamStrings`/`streamValues` (default: true), `separator` (default: `','`), `ignoreBOM` (default:
-    false).
+    false), `maxPackedLength` (default: `2 ** 28`; a packed field held past it throws a `RangeError`, checked once per input chunk).
   - The value state takes a `charCodeAt` whole-field fast path (unquoted + quoted-with-`""` fields whose terminator is already buffered), falling back verbatim
     to the incremental sticky-regex machine for fields that abut the buffer tail, empty fields, row terminators, and multi-char separators. Structural tokens
     are module-level singletons. Each parser instance gets its own regex pattern set.

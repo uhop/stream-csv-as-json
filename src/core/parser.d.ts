@@ -21,6 +21,7 @@ import {Flushable, Many, none} from 'stream-chain/defs.js';
  *   - `"Parser cannot parse input: expected a quoted value"` if the input ends mid-quote.
  *   - `"Parser cannot parse input: unexpected character after a quoted value"` if a character
  *     other than the separator, CR, LF, or `"` appears immediately after a closing `"`.
+ * @throws `RangeError` when a packed field held between input chunks is longer than `maxPackedLength`.
  */
 declare function parser(options?: parser.ParserOptions): Flushable<string, Many<parser.Token> | typeof none>;
 
@@ -52,6 +53,12 @@ declare namespace parser {
     streamValues?: boolean;
     /** Field separator, one or more characters. Default: `','`. */
     separator?: string;
+    /**
+     * Maximum length, in UTF-16 code units, of a packed field the parser holds while it waits for more input.
+     * Past it, the parser throws a `RangeError`; the check runs once per input chunk. Streamed fields are not held.
+     * Default: `2 ** 28` (256 Mi). Pass `Infinity` to disable the limit.
+     */
+    maxPackedLength?: number;
     /** Keep a byte-order mark (U+FEFF) that starts the input instead of dropping it. Default: `false`. */
     ignoreBOM?: boolean;
   }

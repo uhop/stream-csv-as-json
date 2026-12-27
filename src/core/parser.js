@@ -4,6 +4,7 @@ import {flushable, gen, many, none} from 'stream-chain/core';
 import fixUtf8Stream from 'stream-chain/utils/fixUtf8Stream.js';
 
 import escapeRegExp from './utils/escape-regexp.js';
+import DEFAULT_MAX_PACKED_LENGTH from './utils/max-packed-length.js';
 
 // charCodeAt-based CSV tokenizer. The value/value1 state classifies the field
 // start with charCodeAt + integer compares and takes a whole-field fast path
@@ -51,6 +52,8 @@ const csvParser = options => {
   }
 
   !packStrings && (streamStrings = true);
+
+  const maxPackedLength = options?.maxPackedLength ?? DEFAULT_MAX_PACKED_LENGTH;
 
   const separator = (options && options.separator) || ',';
   // The charCodeAt fast path requires a single-char separator; multi-char
@@ -329,6 +332,9 @@ const csvParser = options => {
       }
       if (done) break;
     }
+
+    // once per chunk: it bounds what is held between chunks and stays off the hot path
+    if (accumulator.length > maxPackedLength) throw new RangeError(`parser: a packed value exceeds maxPackedLength (${maxPackedLength})`);
 
     if (done) {
       switch (expect) {

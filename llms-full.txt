@@ -141,6 +141,7 @@ Options:
 - `streamValues` (boolean) — alias for `streamStrings`.
 - `separator` (string, default: `','`) — field separator, one or more characters.
 - `ignoreBOM` (boolean, default: false) — keep a byte-order mark (`U+FEFF`) that starts the input instead of dropping it, as `TextDecoder`'s option of the same name does.
+- `maxPackedLength` (number, default: `2 ** 28`, 256 Mi) — maximum length, in UTF-16 code units, of a packed field the parser holds while it waits for more input; past it the parser throws a `RangeError`. Checked once per input chunk. Streamed fields are not held. Pass `Infinity` to disable; V8's own string limit (536,870,888) still applies on Node and Deno.
 
 If `packStrings` is false, `streamStrings` is forced to true (at least one representation must be emitted).
 
@@ -156,6 +157,7 @@ CSV parsing:
 Errors:
 - `"Parser cannot parse input: expected a quoted value"` — input ends mid-quote (unterminated quoted field).
 - `"Parser cannot parse input: unexpected character after a quoted value"` — content other than the separator, CR, LF, or another `"` appears immediately after a closing `"`.
+- `RangeError`: `"parser: a packed value exceeds maxPackedLength (N)"` — a packed field held between input chunks is longer than `maxPackedLength`.
 
 Errors propagate as the stream's `'error'` event (Node) or reject the readable (Web).
 

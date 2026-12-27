@@ -44,8 +44,9 @@ that _n_ operations take _n_ units of time describes the cost of work the caller
 documented entry point, under what configuration, and what the attacker gains that the caller didn't already have.
 
 **Memory proportional to the input.** Streaming bounds what the library holds at once; it doesn't bound what your service accepts. With `packStrings` on (the
-default), the parser holds each field whole until the field ends, and `asObjects` holds the names from the header row. A document that occupies memory because
-the client sent a field or a header that large is your input limit's concern.
+default), the parser holds each field whole until the field ends, and throws a `RangeError` beyond `maxPackedLength` (`2 ** 28` characters by default,
+`Infinity` for no limit). `asObjects` holds the names from the header row. A document that occupies memory because the client sent a field or a header that
+large is your input limit's concern.
 
 **Keys named `__proto__`.** `asObjects` emits each header name as a key token and builds no object itself. What an assembler downstream does with a `__proto__`
 key is that assembler's contract: the `stream-json` assemblers create an own data property, as `JSON.parse` does.

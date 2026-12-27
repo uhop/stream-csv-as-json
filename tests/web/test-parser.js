@@ -8,7 +8,7 @@ import {chain} from 'stream-chain/web';
 import parser from '../../src/web/parser.js';
 import Assembler from 'stream-json/web/assembler.js';
 
-import {drain, everySplit, readWebString} from '../web-helpers.js';
+import {chunksOf, drain, everySplit, readWebString} from '../web-helpers.js';
 
 const assemble = tokens => {
   const asm = new Assembler();
@@ -242,4 +242,10 @@ test('parser (web): every split gives the same rows', async t => {
   for (const [title, chunks] of everySplit(input)) {
     t.deepEqual(assemble(await drain(chain([readWebString(chunks), parser()]))), expected, title);
   }
+});
+
+test('parser (web): maxPackedLength', async t => {
+  const chunks = chunksOf('x,"abcdefghijklmnopqrstuvwxyz0123"\r\n', 10);
+  await t.rejects(drain(chain([readWebString(chunks), parser({maxPackedLength: 15})])), RangeError, 'a field held past the limit');
+  await t.resolves(drain(chain([readWebString(chunks), parser({maxPackedLength: Infinity})])), 'Infinity removes the limit');
 });

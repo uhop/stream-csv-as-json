@@ -142,12 +142,13 @@ exports exactly as in the ESM imports above — every default export has a named
 
 ### parser options
 
-| Option                           | Default | Description                                           |
-| -------------------------------- | ------- | ----------------------------------------------------- |
-| `packStrings` / `packValues`     | `true`  | Emit `stringValue` tokens with the complete value     |
-| `streamStrings` / `streamValues` | `true`  | Emit `startString`/`stringChunk`/`endString` tokens   |
-| `separator`                      | `','`   | Field separator, one or more characters               |
-| `ignoreBOM`                      | `false` | Keep a leading byte-order mark instead of dropping it |
+| Option                           | Default   | Description                                                                                                |
+| -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| `packStrings` / `packValues`     | `true`    | Emit `stringValue` tokens with the complete value                                                          |
+| `streamStrings` / `streamValues` | `true`    | Emit `startString`/`stringChunk`/`endString` tokens                                                        |
+| `separator`                      | `','`     | Field separator, one or more characters                                                                    |
+| `ignoreBOM`                      | `false`   | Keep a leading byte-order mark instead of dropping it                                                      |
+| `maxPackedLength`                | `2 ** 28` | Longest field to hold between input chunks while packing; past it, a `RangeError`. `Infinity` turns it off |
 
 The library is built for CSV (comma) and TSV (tab); other separators, including longer ones, work as extras.
 

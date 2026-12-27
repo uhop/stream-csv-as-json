@@ -49,7 +49,7 @@ ESM-only. Three substrate flavors per component:
 
 - `parser.asStream(options)` — Node `Duplex`. `parser.asWebStream(options)` — Web `{readable, writable}`.
 - `csvParser(options)` — named export: the tokenizer without the UTF-8 decoding front. Consumes strings only; a leading byte-order mark stays in the first field.
-- Options: `packStrings`/`packValues` (default: true), `streamStrings`/`streamValues` (default: true), `separator` (default: `','`), `ignoreBOM` (default: false).
+- Options: `packStrings`/`packValues` (default: true), `streamStrings`/`streamValues` (default: true), `separator` (default: `','`), `ignoreBOM` (default: false), `maxPackedLength` (default: 2 ** 28; a packed field held past it throws a `RangeError`, `Infinity` disables it).
 
 ```js
 import parser from 'stream-csv-as-json/parser.js';
