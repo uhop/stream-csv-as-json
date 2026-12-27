@@ -21,6 +21,7 @@ CSV from the open internet or from untrusted users.
   - The [main module](https://github.com/uhop/stream-csv-as-json/wiki/Main-module) provides a convenience factory with event emission.
 - **[asObjects](https://github.com/uhop/stream-csv-as-json/wiki/as-objects)** — uses the first row as field names, converts subsequent rows to object tokens.
 - **[stringer](https://github.com/uhop/stream-csv-as-json/wiki/stringer)** — converts a CSV token stream back to CSV text.
+- **[rowSplitter](https://github.com/uhop/stream-csv-as-json/wiki/utils-row%E2%80%90splitter)** — turns CSV text straight into rows, with no tokens in between.
 
 Every component runs on both substrates: `.asStream()` returns a Node.js `Duplex`, `.asWebStream()` returns a Web `TransformStream`-shaped
 `{readable, writable}` pair. All components are building blocks for flexible pipelines, combinable with custom functions,
@@ -62,6 +63,26 @@ const pipeline = chain([
 let counter = 0;
 pipeline.on('data', () => ++counter);
 pipeline.on('end', () => console.log(`Found ${counter} matching rows.`));
+```
+
+### Rows without tokens
+
+When you need whole rows and no filters on tokens, use `rowSplitter`. It replaces the parser, `asObjects`, and `streamValues`, gives the same items, and is
+faster:
+
+```js
+import fs from 'node:fs';
+import chain from 'stream-chain';
+import rowSplitter from 'stream-csv-as-json/utils/row-splitter.js';
+
+// employees.csv: name,department
+const pipeline = chain([
+  fs.createReadStream('employees.csv'),
+  rowSplitter(), // {key: 0, value: {name: 'Ann', department: 'sales'}}
+  ({value}) => (value.department === 'accounting' ? value.name : null)
+]);
+
+pipeline.on('data', name => console.log(name));
 ```
 
 ### Quick start (Web Streams)
@@ -132,13 +153,14 @@ exports exactly as in the ESM imports above — every default export has a named
 
 ## API at a glance
 
-| Module                             | Factory              | Node wrapper                  | Web wrapper                      |
-| ---------------------------------- | -------------------- | ----------------------------- | -------------------------------- |
-| `stream-csv-as-json`               | `make(options)`      | Duplex with event emission    | —                                |
-| `stream-csv-as-json/web`           | `make(options)`      | —                             | `{readable, writable}` pair      |
-| `stream-csv-as-json/parser.js`     | `parser(options)`    | `parser.asStream(options)`    | `parser.asWebStream(options)`    |
-| `stream-csv-as-json/stringer.js`   | `stringer(options)`  | `stringer.asStream(options)`  | `stringer.asWebStream(options)`  |
-| `stream-csv-as-json/as-objects.js` | `asObjects(options)` | `asObjects.asStream(options)` | `asObjects.asWebStream(options)` |
+| Module                                     | Factory                | Node wrapper                    | Web wrapper                        |
+| ------------------------------------------ | ---------------------- | ------------------------------- | ---------------------------------- |
+| `stream-csv-as-json`                       | `make(options)`        | Duplex with event emission      | —                                  |
+| `stream-csv-as-json/web`                   | `make(options)`        | —                               | `{readable, writable}` pair        |
+| `stream-csv-as-json/parser.js`             | `parser(options)`      | `parser.asStream(options)`      | `parser.asWebStream(options)`      |
+| `stream-csv-as-json/stringer.js`           | `stringer(options)`    | `stringer.asStream(options)`    | `stringer.asWebStream(options)`    |
+| `stream-csv-as-json/as-objects.js`         | `asObjects(options)`   | `asObjects.asStream(options)`   | `asObjects.asWebStream(options)`   |
+| `stream-csv-as-json/utils/row-splitter.js` | `rowSplitter(options)` | `rowSplitter.asStream(options)` | `rowSplitter.asWebStream(options)` |
 
 ### parser options
 
@@ -171,6 +193,16 @@ The library is built for CSV (comma) and TSV (tab); other separators, including 
 
 > `useStringValues` / `useValues` on `asObjects` are deprecated no-ops kept for backward compatibility — the header collector now auto-detects the parser's
 > mode.
+
+### rowSplitter options
+
+| Option         | Default   | Description                                                                                |
+| -------------- | --------- | ------------------------------------------------------------------------------------------ |
+| `header`       | `true`    | Take the property names from the first row; `false` gives each row as an array             |
+| `separator`    | `','`     | Field separator, one character                                                             |
+| `fieldPrefix`  | `'field'` | Prefix for unnamed/extra fields                                                            |
+| `maxRowLength` | `2 ** 26` | Longest row to hold between input chunks; past it, a `RangeError`. `Infinity` turns it off |
+| `ignoreBOM`    | `false`   | Keep a leading byte-order mark instead of dropping it                                      |
 
 ## File components (Node)
 

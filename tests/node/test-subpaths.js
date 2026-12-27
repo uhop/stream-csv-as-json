@@ -28,7 +28,7 @@ test('subpaths: every default export has a name too', async t => {
 });
 
 test('subpaths: the wrappers carry their stream adapters', async t => {
-  for (const name of ['parser.js', 'as-objects.js', 'stringer.js', 'utils/with-parser.js']) {
+  for (const name of ['parser.js', 'as-objects.js', 'stringer.js', 'utils/row-splitter.js', 'utils/with-parser.js']) {
     const {default: main} = await import('stream-csv-as-json/' + name),
       {default: web} = await import('stream-csv-as-json/web/' + name);
     t.equal(typeof main.asStream, 'function', name + ': asStream');

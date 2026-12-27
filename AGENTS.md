@@ -47,6 +47,7 @@ stream-csv-as-json/
 │   │   ├── parser.js (+.d.ts)
 │   │   ├── as-objects.js (+.d.ts)
 │   │   ├── stringer.js (+.d.ts)
+│   │   ├── utils/row-splitter.js (+.d.ts)   # CSV text → {key, value} rows, no tokens
 │   │   ├── utils/with-parser.js (+.d.ts)
 │   │   ├── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
 │   │   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength
@@ -54,12 +55,14 @@ stream-csv-as-json/
 │   ├── parser.js (+.d.ts)  # Node wrapper: attaches .asStream + .asWebStream
 │   ├── as-objects.js (+.d.ts)
 │   ├── stringer.js (+.d.ts)
+│   ├── utils/row-splitter.js (+.d.ts)
 │   ├── utils/with-parser.js (+.d.ts)
 │   ├── web/                # Web Streams wrappers (browser-safe, no node:*)
 │   │   ├── index.js (+.d.ts)   # Web entry: default = parser.asWebStream
 │   │   ├── parser.js (+.d.ts)  # attaches .asWebStream only
 │   │   ├── as-objects.js (+.d.ts)
 │   │   ├── stringer.js (+.d.ts)
+│   │   ├── utils/row-splitter.js (+.d.ts)
 │   │   └── utils/with-parser.js (+.d.ts)
 │   └── file/               # Node-only file-edge components (fs)
 │       ├── parser.js (+.d.ts)     # parseFile = gen(asyncBlockReader, csvParser)
@@ -109,8 +112,8 @@ stream-csv-as-json/
 - **No CJS export artifacts.** Don't attach `x.x = x` self-aliases (`parser.parser = parser`) to exported functions: `export default X; export {X}` (the
   named-export mirror) serves both import forms, so `import {parser} from '…'` works. The `.asStream` / `.asWebStream` adapter methods are real API, not
   artifacts.
-- **State that grows with the input gets a cap** that throws a `RangeError`, with `Infinity` to opt out, as `maxPackedLength` does for a held field and
-  `maxHeaderLength` for the header row.
+- **State that grows with the input gets a cap** that throws a `RangeError`, with `Infinity` to opt out, as `maxPackedLength` does for a held field,
+  `maxHeaderLength` for the header row, and `maxRowLength` for a row of `rowSplitter`.
 - **Do not modify or delete test expectations** without understanding why they changed.
 - **Token-based architecture.** The parser produces `{name, value}` tokens compatible with `stream-json`'s token protocol. All components operate on this
   protocol.
@@ -151,6 +154,12 @@ stream-csv-as-json/
   - Stream mode holds a trailing high surrogate of a `stringChunk` for the next output string, so a pair split by any token source reaches a sink whole.
 - **Main module** (`src/index.js`) creates a parser stream with `emit()` applied (from `stream-json/utils/emit`) — Node-only event sugar. The Web entry
   (`src/web/index.js`) default-exports `parser.asWebStream`.
+- **rowSplitter** (`src/core/utils/row-splitter.js`) turns CSV text into rows as `{key, value}` items with no tokens. It has a tokenizer of its own.
+  - Its contract is the token pipeline: the items of `parser()` + `asObjects()` + `streamValues()`, or of `parser()` + `streamValues()` with `header: false`, at
+    any split of the input. A change of the grammar or of how `asObjects` names a field reaches both; `tests/node/test-short-sequences.js` holds both to one
+    reference.
+  - Scan each chunk once; never rescan the held row. One-character separators only.
+  - Options: `header`, `separator`, `fieldPrefix`, `maxRowLength` (default: `2 ** 26`; a row held past it throws a `RangeError`), `ignoreBOM`.
 - **with-parser** (`src/core/utils/with-parser.js`) CSV-specific version of `stream-json`'s `withParser` utility; node/web wrappers attach the adapters.
 - **file components** (`src/file/parser.js`, `src/file/stringer.js`) Node-only file-edge stages. `parseFile(options)` = `gen(asyncBlockReader, csvParser)` turns
   a path into a token stream: the reader decodes the bytes and drops the BOM, so `parser()`, with its own `fixUtf8Stream()`, would drop a second one.
@@ -232,8 +241,9 @@ test.asPromise('example test (web)', async (t, resolve, reject) => {
   `stream-json/web/assembler.js`.
 - A test of chunk handling runs its input through `everySplit(text)`: every chunk size, over the text and over its UTF-8 bytes. Don't pick chunk sizes by hand.
   Use `chunksOf(input, size)` when a test needs one particular size. Both helpers come from `tests/web-helpers.js`, and `tests/helpers.js` exports them too.
-- `tests/node/test-short-sequences.js` runs every short sequence of CSV lexemes against a small reference parser, whole and split, and every small table through
-  the stringer. A change of the grammar changes the reference first. `tests/node/test-subpaths.js` imports every module by the package name.
+- `tests/node/test-short-sequences.js` runs every short sequence of CSV lexemes through the parser and `rowSplitter` against a small reference parser, whole and
+  split, and every small table through the stringer. A change of the grammar changes the reference first. `tests/node/test-subpaths.js` imports every module by
+  the package name.
 - Property tests live in `tests/node/test-property-parser.js` (`fast-check` with the `tape-six-fast-check` plugin's `t.prop()`): generated rows, separators, and
   terminators, split anywhere as strings or UTF-8 bytes, must parse back to the same rows, with no surrogate pair split between two `stringChunk` tokens; the
   stringer must round-trip them in both modes. A counterexample is a bug report: reproduce it as a fixed test before fixing.

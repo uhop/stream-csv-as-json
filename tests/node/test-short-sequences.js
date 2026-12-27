@@ -3,6 +3,7 @@ import {getManyValues, isMany, none} from 'stream-chain/core';
 
 import {csvParser} from '../../src/parser.js';
 import stringer from '../../src/stringer.js';
+import {csvRowSplitter} from '../../src/core/utils/row-splitter.js';
 
 // the grammar written out plainly, as the reference: the rows of a text, or null when it is malformed
 const referenceRows = (text, separator) => {
@@ -87,6 +88,32 @@ for (const [separator, lexemes, maxLength] of [
     t.deepEqual(wrong.slice(0, 10), [], 'whole and lexeme by lexeme, in each packing mode');
   });
 }
+
+const splitRows = (chunks, options) => {
+  const split = csvRowSplitter(options);
+  try {
+    return [...chunks, none].flatMap(chunk => valuesOf(split(chunk)));
+  } catch {
+    return null;
+  }
+};
+
+const itemsOf = rows => rows && rows.map((value, key) => ({key, value}));
+
+const objectsOf = ([names, ...rows]) => rows.map(row => Object.fromEntries(row.map((value, i) => [(i < names.length && names[i]) || 'field' + i, value])));
+
+test('rowSplitter: every short sequence of lexemes gives the rows of the reference', t => {
+  const wrong = [];
+  for (const sequence of everySequence(['a', ',', '"', '\r', '\n'], 6)) {
+    const text = sequence.join(''),
+      rows = referenceRows(text, ',');
+    for (const chunks of [[text], sequence]) {
+      if (!same(splitRows(chunks, {header: false}), itemsOf(rows))) wrong.push(['arrays', ...chunks]);
+      if (!same(splitRows(chunks), itemsOf(rows && objectsOf(rows.length ? rows : [[]])))) wrong.push(['objects', ...chunks]);
+    }
+  }
+  t.deepEqual(wrong.slice(0, 10), [], 'as arrays and as objects, whole and lexeme by lexeme');
+});
 
 test('stringer: every small table reads back as the same rows', t => {
   const wrong = [],

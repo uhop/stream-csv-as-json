@@ -8,6 +8,7 @@ import {getManyValues, none} from 'stream-chain/core';
 
 import {parser, csvParser} from '../../src/parser.js';
 import stringer from '../../src/stringer.js';
+import {csvRowSplitter} from '../../src/core/utils/row-splitter.js';
 
 const BOM = String.fromCharCode(0xfeff);
 
@@ -100,6 +101,22 @@ test('property: string chunks split anywhere parse to the same rows', async t =>
   await t.prop(
     [rowsOf(fieldOf(anyUnit)), separators, terminators, sizes],
     (rows, separator, terminator, lengths) => same(rowsFrom(tokensOf(cut(serialize(rows, separator, terminator), lengths), {separator})), rows),
+    {numRuns: 300}
+  );
+});
+
+test('property: rowSplitter gives the same rows, split anywhere', async t => {
+  await t.prop(
+    [rowsOf(fieldOf(anyUnit)), fc.constantFrom(',', ';', '\t', '|'), terminators, sizes],
+    (rows, separator, terminator, lengths) => {
+      const split = csvRowSplitter({separator, header: false}),
+        values = [];
+      for (const chunk of [...cut(serialize(rows, separator, terminator), lengths), none]) {
+        const result = split(chunk);
+        if (result !== none) values.push(...getManyValues(result).map(item => item.value));
+      }
+      return same(values, rows);
+    },
     {numRuns: 300}
   );
 });

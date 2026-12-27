@@ -71,6 +71,7 @@ import parser from 'stream-csv-as-json/parser.js';
 import asObjects from 'stream-csv-as-json/as-objects.js';
 import stringer from 'stream-csv-as-json/stringer.js';
 import withParser from 'stream-csv-as-json/utils/with-parser.js';
+import rowSplitter from 'stream-csv-as-json/utils/row-splitter.js';
 
 // Web Streams entry (browser-safe)
 import webMake from 'stream-csv-as-json/web';
@@ -314,6 +315,41 @@ chain([
   stringer({useStringValues: true}),
   fs.createWriteStream('output.csv')
 ]);
+```
+
+## rowSplitter
+
+`stream-csv-as-json/utils/row-splitter.js` (Node) / `stream-csv-as-json/web/utils/row-splitter.js` (Web) — turns CSV text into rows as `{key, value}` items, straight from text, with no tokens in between. `key` counts the rows from zero, without the header row. The items are the same as those of `parser()` + `asObjects()` + stream-json's `streamValues()`, and they arrive faster. Generic in the row type: `rowSplitter<T>()`.
+
+Use the token pipeline instead for filters on tokens, a separator of several characters, or fields too long to hold.
+
+- `rowSplitter(options)` — a composable function for `chain()`.
+- `rowSplitter.asStream(options)` — Node `Duplex`. `rowSplitter.asWebStream(options)` — Web `{readable, writable}` pair.
+
+Options:
+
+- `header` (boolean, default: true) — take the property names from the first row. When false, every row is an array of strings.
+- `separator` (string, default: `','`) — field separator, one character; a longer one throws a `RangeError`.
+- `fieldPrefix` (string, default: `'field'`) — prefix for the name of a field with no name in the header row, followed by its index.
+- `maxRowLength` (number, default: `2 ** 26`, 64 Mi) — maximum length of a row held between input chunks, in UTF-16 code units: its text, plus one for each field that ended. It covers the header row too. Past it, a `RangeError`; checked once per input chunk. Pass `Infinity` to disable.
+- `ignoreBOM` (boolean, default: false) — keep a leading byte-order mark instead of dropping it.
+
+Uneven rows: a short row lacks its last properties, a longer one gets `field2` and so on, a blank line is an empty object (an empty array with `header: false`), a repeated name keeps its last value, and a `__proto__` column is an own property.
+
+Malformed quoted fields throw a `SyntaxError` that names the row by its `key`, such as `"rowSplitter: an unterminated quoted field in row 1"`. Rows that end in earlier input chunks are already emitted.
+
+```js
+import fs from 'node:fs';
+import chain from 'stream-chain';
+import rowSplitter from 'stream-csv-as-json/utils/row-splitter.js';
+
+const pipeline = chain([
+  fs.createReadStream('employees.csv'),
+  rowSplitter(),
+  ({value}) => (value.department === 'accounting' ? value.name : null)
+]);
+
+pipeline.on('data', name => console.log(name));
 ```
 
 ## with-parser utility

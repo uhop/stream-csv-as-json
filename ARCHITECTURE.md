@@ -16,6 +16,7 @@ src/
 │   ├── parser.js (+.d.ts)        # Streaming CSV parser (flushable factory)
 │   ├── as-objects.js (+.d.ts)    # Header row → object token stream
 │   ├── stringer.js (+.d.ts)      # Token stream → CSV text
+│   ├── utils/row-splitter.js (+.d.ts)  # CSV text → {key, value} rows, no tokens
 │   ├── utils/with-parser.js (+.d.ts)  # parser + fn composition
 │   ├── utils/escape-regexp.js (+.d.ts)  # internal: escaping for the separator
 │   └── utils/max-packed-length.js (+.d.ts)  # internal: the default maxPackedLength
@@ -23,12 +24,14 @@ src/
 ├── parser.js (+.d.ts)    # Node wrapper: attaches .asStream + .asWebStream
 ├── as-objects.js (+.d.ts)
 ├── stringer.js (+.d.ts)
+├── utils/row-splitter.js (+.d.ts)
 ├── utils/with-parser.js (+.d.ts)
 ├── web/                  # Web Streams wrappers (browser-safe, no node:*)
 │   ├── index.js (+.d.ts) # Web entry: default = parser.asWebStream
 │   ├── parser.js (+.d.ts)        # attaches .asWebStream only
 │   ├── as-objects.js (+.d.ts)
 │   ├── stringer.js (+.d.ts)
+│   ├── utils/row-splitter.js (+.d.ts)
 │   └── utils/with-parser.js (+.d.ts)
 └── file/                 # Node-only file-edge components (fs)
     ├── parser.js (+.d.ts)        # parseFile = gen(asyncBlockReader, csvParser)
@@ -156,6 +159,13 @@ output). Methods: `stringer.asStream(options)` (Node), `stringer.asWebStream(opt
 `src/index.js` (Node) creates a parser stream with `emit()` applied (from `stream-json/utils/emit`), so the returned `Duplex` emits named events for each token
 type. `src/web/index.js` default-exports `parser.asWebStream` (the `emit()` event sugar is Node-only).
 
+### rowSplitter
+
+`rowSplitter(options)` = `gen(fixUtf8Stream(options), csvRowSplitter(options))` turns CSV text into rows as `{key, value}` items, with no tokens in between. Its
+contract is the token pipeline: the same items as `parser()` + `asObjects()` + `streamValues()`, or `parser()` + `streamValues()` with `header: false`. It scans
+each chunk once with `charCodeAt()`, and quoted fields with `indexOf()`. A row that spans chunks is held up to `maxRowLength`, measured once per chunk over the
+fields added since. It is a second tokenizer beside `parser()`, for speed; `tests/node/test-short-sequences.js` holds both to one reference parser.
+
 ### with-parser
 
 `src/core/utils/with-parser.js` is a CSV-specific version of `stream-json`'s `withParser` utility. It composes the CSV parser with another component factory via
@@ -176,6 +186,7 @@ flush signal. They resolve through the `./*` export (no dedicated `exports` entr
 src/core/parser.js          ── stream-chain/core (flushable, gen, many, none), stream-chain/utils/fixUtf8Stream, src/core/utils/escape-regexp, src/core/utils/max-packed-length
 src/core/as-objects.js      ── stream-chain/core (flushable, many, none)
 src/core/stringer.js        ── stream-chain/core (flushable, none), src/core/utils/escape-regexp
+src/core/utils/row-splitter.js ── stream-chain/core (flushable, gen, many, none), stream-chain/utils/fixUtf8Stream
 src/core/utils/with-parser.js ── stream-chain/core (gen), src/core/parser
 src/core/utils/escape-regexp.js ── (standalone, no imports)
 src/core/utils/max-packed-length.js ── (standalone, no imports)
@@ -183,12 +194,14 @@ src/core/utils/max-packed-length.js ── (standalone, no imports)
 src/parser.js               ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/parser
 src/as-objects.js           ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/as-objects, src/utils/with-parser
 src/stringer.js             ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/stringer
+src/utils/row-splitter.js   ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/utils/row-splitter
 src/utils/with-parser.js    ── stream-chain (asStream), stream-chain/web (asWebStream), src/core/utils/with-parser
 src/index.js                ── src/parser, stream-json/utils/emit
 
 src/web/parser.js           ── stream-chain/web (asWebStream), src/core/parser
 src/web/as-objects.js       ── stream-chain/web (asWebStream), src/core/as-objects, src/web/utils/with-parser
 src/web/stringer.js         ── stream-chain/web (asWebStream), src/core/stringer
+src/web/utils/row-splitter.js ── stream-chain/web (asWebStream), src/core/utils/row-splitter
 src/web/utils/with-parser.js ── stream-chain/web (asWebStream), src/core/utils/with-parser
 src/web/index.js            ── src/web/parser
 

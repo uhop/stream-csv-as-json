@@ -13,8 +13,8 @@ publicly until a fix is released.
 A report includes:
 
 - the affected versions and runtime,
-- the component and its options &mdash; which entry point (`parser`, `asObjects`, `stringer`, `withParser`, or a file component) and which flags (`packStrings`,
-  `streamStrings`, `separator`, `fieldPrefix`, `rowTerminator`),
+- the component and its options &mdash; which entry point (`parser`, `asObjects`, `stringer`, `rowSplitter`, `withParser`, or a file component) and which flags
+  (`packStrings`, `streamStrings`, `separator`, `fieldPrefix`, `rowTerminator`),
 - a description of the issue and its impact,
 - steps to reproduce: a document fed through a documented pipeline, with the observed value,
 - any suggested remediation.
@@ -45,11 +45,13 @@ documented entry point, under what configuration, and what the attacker gains th
 
 **Memory proportional to the input.** Streaming bounds what the library holds at once; it doesn't bound what your service accepts. With `packStrings` on (the
 default), the parser holds each field whole until the field ends, and throws a `RangeError` beyond `maxPackedLength` (`2 ** 28` characters by default,
-`Infinity` for no limit). `asObjects` holds the names from the header row, up to `maxHeaderLength` (`2 ** 26` characters by default). A document that occupies
-memory because the client sent a field or a header that large is your input limit's concern.
+`Infinity` for no limit). `asObjects` holds the names from the header row, up to `maxHeaderLength` (`2 ** 26` characters by default), and `rowSplitter` holds a
+row up to `maxRowLength`, with the same default. A document that occupies memory because the client sent a field, a header, or a row that large is your input
+limit's concern.
 
 **Keys named `__proto__`.** `asObjects` emits each header name as a key token and builds no object itself. What an assembler downstream does with a `__proto__`
-key is that assembler's contract: the `stream-json` assemblers create an own data property, as `JSON.parse` does.
+key is that assembler's contract: the `stream-json` assemblers create an own data property, as `JSON.parse` does. `rowSplitter` builds the rows itself, and
+creates an own data property too.
 
 **Components from `stream-json`.** Filters, streamers, and assemblers that consume this package's tokens belong to `stream-json`. Report their issues through
 [the stream-json security policy](https://github.com/uhop/stream-json/security/policy).

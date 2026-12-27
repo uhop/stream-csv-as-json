@@ -96,6 +96,19 @@ import stringer from 'stream-csv-as-json/stringer.js';
 chain([parser(), stringer(), fs.createWriteStream('output.csv')]);
 ```
 
+### rowSplitter
+
+`rowSplitter(options)` (`stream-csv-as-json/utils/row-splitter.js`) — CSV text → rows as `{key, value}` items, the same as `parser()` + `asObjects()` + stream-json's `streamValues()` but faster, because it makes no tokens. Use those three for token filters, a separator of several characters, or fields too long to hold.
+
+- `rowSplitter.asStream(options)` / `rowSplitter.asWebStream(options)`.
+- Options: `header` (default: true; `false` gives each row as an array of strings), `separator` (default: `','`, one character), `fieldPrefix` (default: `'field'`), `maxRowLength` (default: 2 ** 26; a row held past it throws a `RangeError`, `Infinity` disables it), `ignoreBOM` (default: false).
+
+```js
+import rowSplitter from 'stream-csv-as-json/utils/row-splitter.js';
+
+chain([fs.createReadStream('employees.csv'), rowSplitter(), ({value}) => save(value)]);
+```
+
 ## File components (Node)
 
 Node-only file-edge stages compose stream-chain's async block reader/writer with the core parser/stringer. Drive them with `pipe` + `drain` from `stream-chain/utils` — the writer closes its file handle on flush.
