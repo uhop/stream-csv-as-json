@@ -21,6 +21,7 @@ const stringer = options => {
   let skipSeparator = false;
 
   if (useStringValues) {
+    let atStart = true;
     // a row of one empty field is quoted: a blank line parses as a row of no fields
     let loneEmpty = false;
     return flushable(chunk => {
@@ -31,6 +32,7 @@ const stringer = options => {
           loneEmpty = false;
           return none;
         case 'endArray':
+          atStart = false;
           if (loneEmpty) {
             loneEmpty = false;
             return '""' + rowTerminator;
@@ -47,7 +49,10 @@ const stringer = options => {
             loneEmpty = false;
             result = separator;
           }
-          if (containsQuotables.test(value)) {
+          // An unquoted leading U+FEFF would be consumed as the file's BOM.
+          const startsWithBom = atStart && value.charCodeAt(0) === 0xfeff;
+          atStart = false;
+          if (startsWithBom || containsQuotables.test(value)) {
             return result + '"' + value.replace(/"/g, '""') + '"';
           }
           return result + value;
