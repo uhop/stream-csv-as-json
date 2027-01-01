@@ -16,6 +16,20 @@ const stringify = async (table, options) => {
   return out.join('');
 };
 
+test('stringer (web): a leading U+FEFF in a packed field survives a round-trip', async t => {
+  for (const separator of [',', '|']) {
+    for (const value of ['\uFEFF', '\uFEFFtext']) {
+      const input = '"' + value + '"' + separator + 'x\r\n';
+      const csv = (await drain(chain([readWebString(input), parser({separator}), stringer({useValues: true, separator})]))).join('');
+      const tokens = await drain(chain([readWebString(csv), parser({separator, streamStrings: false})]));
+      t.deepEqual(
+        tokens.filter(token => token.name === 'stringValue').map(token => token.value),
+        [value, 'x']
+      );
+    }
+  }
+});
+
 test.asPromise('stringer (web): simple round-trip', async (t, resolve, reject) => {
   try {
     const table = [
